@@ -4,6 +4,9 @@
 // completo de lines en localStorage); solo cambia el icono, el chip conserva su color
 // de línea. La máquina de estado vive en lib/favlinechips (compartida con la variante
 // CRTM); este componente aporta solo el chipHtml (color vía linecolors).
+// El hover es el de los chips de /lineas (lift + shadow): linecolors pinta el color de
+// línea como style inline (background+color), donde un hover:bg- no puede ganar —
+// transform y box-shadow sí, y encima comunican pulsabilidad igual que allí.
 interface Props {
   stopId: string;
   labels: string[];
@@ -42,7 +45,7 @@ const { stopId, labels } = Astro.props;
       const title = state.active ? t(locale, 'favLine.unpin', { label }) : t(locale, 'favLine.pin', { label });
       // El chip conserva siempre su color de línea; solo la estrella interna indica el estado
       const star = starSvgHtml(state.active);
-      return `<button type="button" aria-pressed="${state.active}" title="${escapeHtml(title)}" data-line="${escapeHtml(label)}" data-label="${escapeHtml(label)}" class="inline-flex items-center gap-1 rounded border border-control-edge bg-surface-2 px-2 py-1 text-xs font-bold text-ink-2 transition focus-ring"><span>${escapeHtml(label)}</span>${star}</button>`;
+      return `<button type="button" aria-pressed="${state.active}" title="${escapeHtml(title)}" data-line="${escapeHtml(label)}" data-label="${escapeHtml(label)}" class="inline-flex items-center gap-1 rounded border border-control-edge bg-surface-2 px-2 py-1 text-xs font-bold text-ink-2 transition hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 focus-ring"><span>${escapeHtml(label)}</span>${star}</button>`;
     }
 
     initFavoriteLineChips({

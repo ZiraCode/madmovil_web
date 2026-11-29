@@ -180,7 +180,7 @@ const tr = translator(locale);
     const knownColor = (label: string): { color: string; textColor: string } | null =>
       crtmLineColor(label) ?? chipFallbackColors(label) ?? (stopCtx ? crtmLineColorInStop(label, stopCtx) : null);
     const base = 'mt-2.5 flex flex-wrap gap-1';
-    const chipBase = 'chip-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-bold transition focus-ring';
+    const chipBase = 'chip-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-bold transition hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 focus-ring';
     const plainBase = 'rounded px-1.5 py-0.5 text-[11px] font-bold';
     const crtmChipCls = (known: { color: string; textColor: string } | null): string =>
       known ? chipBase : `${chipBase} bg-ink text-surface`;

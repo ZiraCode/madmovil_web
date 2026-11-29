@@ -68,7 +68,9 @@ function chipStyle(l: { label: string; color?: string; textColor?: string }): st
       // en grid caerían en dos filas implícitas (estrella DEBAJO del label), así que va
       // inline-flex + gap, igual que los chips EMT de FavoriteLines
       const plain = `grid place-items-center ${base}`;
-      const button = `inline-flex items-center justify-center gap-1 ${base} transition focus-ring`;
+      // Hover de chip de /lineas (lift + shadow): transform y box-shadow no los pisa el
+      // style inline del color oficial, a diferencia de un hover:bg-
+      const button = `inline-flex items-center justify-center gap-1 ${base} transition hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 focus-ring`;
       // El re-render no conserva el color del API: color oficial conocido de ML1–ML4 y de
       // las líneas de cercanías (labels únicos) y de metro solo si el chip es de red metro
       // (los labels colisionan con urbanos)
