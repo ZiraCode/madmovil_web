@@ -175,6 +175,36 @@ function etaInner(etaSec: number): string {
       schedIcon.hidden = live;
     }
 
+    // Fallos de refresco seguidos sin NINGÚN dato en pantalla: tarjeta de error visible
+    // en vez del placeholder "actualizando…" pulsando para siempre (incidencia 2026-12-03
+    // — la cadena arrivals.errorFallback ya existía en i18n sin usar)
+    const FAIL_STREAK_LIMIT = 3;
+    let failStreak = 0;
+    // con la tarjeta de error en pantalla el tick no debe escribir "hace N s": no hay datos
+    let loadErrorShown = false;
+
+    function hasRows(): boolean {
+      return document.querySelectorAll('#arrivals-list li').length > 0;
+    }
+
+    function showLoadError(): void {
+      loadErrorShown = true;
+      if (!board?.querySelector(':scope > p[data-load-error="true"]')) {
+        document.getElementById('arrivals-loading')?.remove();
+        board?.querySelector('p[role="alert"], p.text-center')?.remove();
+        document.getElementById('arrivals-list')?.remove();
+        const card = document.createElement('p');
+        card.setAttribute('role', 'alert');
+        card.setAttribute('data-load-error', 'true');
+        card.className =
+          'flex items-start gap-3 rounded-xl border border-warn bg-warn-soft px-4 py-3 text-sm font-medium text-warn-ink';
+        card.innerHTML = `<span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-page" aria-hidden="true">!</span><span>${escapeHtml(t(locale, 'arrivals.errorFallback'))}</span>`;
+        board?.appendChild(card);
+      }
+      status.textContent = t(locale, 'arrivals.noData');
+      setMode(false);
+    }
+
     let fetchedAt = Date.now();
 
     // Cifra + unidad a la derecha; «Llegando» como pastilla de marca; ≤5 min en tinta de marca
@@ -199,6 +229,8 @@ function etaInner(etaSec: number): string {
       board?.querySelectorAll<HTMLElement>('.eta[data-eta-sec]').forEach((el) => {
         el.innerHTML = etaInner(Number(el.dataset.etaSec));
       });
+      // sin datos en pantalla el pill no dice "hace N s": la tarjeta de error ya explica
+      if (loadErrorShown) return;
       const secs = Math.round((Date.now() - fetchedAt) / 1000);
       status.textContent = t(locale, 'status.updatedAgo', { sec: secs });
     }
@@ -239,6 +271,8 @@ function etaInner(etaSec: number): string {
         if (!res.ok || body.status === 'error' || !body.data) {
           throw new Error('respuesta de error');
         }
+        failStreak = 0;
+        loadErrorShown = false;
         // El placeholder de carga (W3) se retira por ID con el primer dato
         document.getElementById('arrivals-loading')?.remove();
         if (!document.getElementById('arrivals-list')) {
@@ -258,6 +292,12 @@ function etaInner(etaSec: number): string {
       } catch (e) {
         // Abortada por un refresh más nuevo (boardrefresh): ni es error ni toca el estado
         if (e instanceof DOMException && e.name === 'AbortError') return;
+        failStreak += 1;
+        if (failStreak >= FAIL_STREAK_LIMIT && !hasRows()) {
+          // sin NINGÚN dato en pantalla: error visible en vez del placeholder eterno
+          showLoadError();
+          return;
+        }
         status.textContent = t(locale, 'status.stale');
         setMode(false);
       }
