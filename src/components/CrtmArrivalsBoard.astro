@@ -133,6 +133,24 @@ function destOf(d: CrtmArrivalItem): string {
         </svg>
         {tr('departures.scheduled')}
       </span>
+      {/* Sin datos: refresco fallando sin NINGÚN dato en pantalla (hallazgo 2026-12-03) —
+          antes el placeholder "actualizando…" quedaba pulsando para siempre */}
+      <span data-mode-nodata hidden={true} class="inline-flex items-center gap-1.5">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          class="size-3"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 6v6l4 2"></path>
+        </svg>
+        {tr('arrivals.noData')}
+      </span>
     </span>
     <button
       id="crtm-rt-refresh"
@@ -332,6 +350,7 @@ function destOf(d: CrtmArrivalItem): string {
     const mode = document.getElementById('crtm-rt-mode');
     const liveSpan = mode?.querySelector<HTMLElement>('[data-mode-live]');
     const schedSpan = mode?.querySelector<HTMLElement>('[data-mode-sched]');
+    const nodataSpan = mode?.querySelector<HTMLElement>('[data-mode-nodata]');
     const rtWarn = document.getElementById('crtm-rt-warn');
     const refreshButton = document.getElementById('crtm-rt-refresh');
     const foot = document.getElementById('crtm-rt-foot');
@@ -474,12 +493,21 @@ function destOf(d: CrtmArrivalItem): string {
       target.innerHTML = html.join('');
     }
 
-    function setMode(available: boolean): void {
-      if (!mode || !liveSpan || !schedSpan) return;
-      mode.className = `${MODE_BASE} ${available ? MODE_LIVE : MODE_SCHED}`;
-      liveSpan.hidden = !available;
-      schedSpan.hidden = available;
-      if (rtWarn) rtWarn.hidden = available;
+    // Tres estados del pill: "En directo" (datos RT), "Programado" (degradado con datos)
+    // y "Sin datos" (refresco fallando sin NINGÚN dato en pantalla). El tercero existía
+    // solo en el board EMT (initialError): sin él, un fallo persistente dejaba el pill
+    // mintiendo ("En directo" en el loading, "Programado" tras el banner) mientras el
+    // placeholder "actualizando…" pulsaba para siempre (incidencia 2026-12-03)
+    type ModeState = 'live' | 'sched' | 'nodata';
+
+    function setMode(state: ModeState): void {
+      if (!mode || !liveSpan || !schedSpan || !nodataSpan) return;
+      mode.className = `${MODE_BASE} ${state === 'live' ? MODE_LIVE : MODE_SCHED}`;
+      liveSpan.hidden = state !== 'live';
+      schedSpan.hidden = state !== 'sched';
+      nodataSpan.hidden = state !== 'nodata';
+      // el banner warn (fuente degradada CON datos) solo tiene sentido con "Programado"
+      if (rtWarn) rtWarn.hidden = state !== 'sched';
     }
 
     // Crea el <ul> de filas si aún no existe (SSR con error/empty/aviso que el fetch corrige)
@@ -512,7 +540,7 @@ function destOf(d: CrtmArrivalItem): string {
       document.getElementById('crtm-rt-loading')?.remove();
       document.getElementById('crtm-rt-list')?.remove();
       board?.insertBefore(document.createRange().createContextualFragment(noticeHtml(ns)), foot ?? null);
-      setMode(false);
+      setMode('sched');
     }
 
     function hideNotice(): void {
@@ -523,7 +551,7 @@ function destOf(d: CrtmArrivalItem): string {
       if (available) {
         lastLiveAt = Date.now();
         liveRendered = true;
-        setMode(true);
+        setMode('live');
         if (ensureList()) render(items);
         tick();
         return;
@@ -531,7 +559,7 @@ function destOf(d: CrtmArrivalItem): string {
       if (liveRendered && Date.now() - lastLiveAt < GRACE_MS) return;
       liveRendered = false;
       setWarnText(isCercanias ? 'cercanias.rtUnavailable' : 'crtmRt.rtUnavailable');
-      setMode(false);
+      setMode('sched');
       if (ensureList()) render(items);
       tick();
     }
@@ -542,6 +570,33 @@ function destOf(d: CrtmArrivalItem): string {
         const iso = el.dataset.crtmIso;
         if (iso) el.textContent = departureEtaLabel(locale, iso);
       });
+    }
+
+    // Refresco fallando sin NINGÚN dato en pantalla: tarjeta de error visible (la cadena
+    // errorFallback ya existía en i18n sin usar) en vez del placeholder "actualizando…"
+    // pulsando para siempre — incidencia 2026-12-03: el 500 por isolate hacía que el
+    // usuario leyera "recuperando datos" eternamente. El success path la retira vía
+    // ensureList (p[role="alert"])
+    function showLoadError(): void {
+      if (!board?.querySelector(':scope > p[data-load-error="true"]')) {
+        document.getElementById('crtm-rt-loading')?.remove();
+        board?.querySelector(':scope > p.text-center')?.remove();
+        document.getElementById('crtm-rt-list')?.remove();
+        const existing = board?.querySelector<HTMLElement>(':scope > p[role="alert"]');
+        if (existing) {
+          // el SSR ya pintó su tarjeta de error: se reutiliza (misma pieza, mismo rol)
+          existing.setAttribute('data-load-error', 'true');
+        } else {
+          const card = document.createElement('p');
+          card.setAttribute('role', 'alert');
+          card.setAttribute('data-load-error', 'true');
+          card.className =
+            'flex items-start gap-3 rounded-xl border border-warn bg-warn-soft px-4 py-3 text-sm font-medium text-warn-ink';
+          card.innerHTML = `<span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-page" aria-hidden="true">!</span><span>${escapeHtml(t(locale, 'crtmRt.errorFallback'))}</span>`;
+          board?.insertBefore(card, foot ?? null);
+        }
+      }
+      setMode('nodata');
     }
 
     async function refresh(signal: AbortSignal): Promise<void> {
@@ -567,12 +622,16 @@ function destOf(d: CrtmArrivalItem): string {
         applyUpdate(body.data.departures, body.data.realtime?.available ?? false);
       } catch {
         if (signal.aborted) return;
-        /* sin datos nuevos: las filas actuales siguen siendo la mejor información */
         failStreak += 1;
-        if (failStreak >= FAIL_STREAK_LIMIT) {
+        if (failStreak < FAIL_STREAK_LIMIT) return; // fallo puntual: reintenta en el próximo ciclo
+        if (hasRows()) {
+          /* sin datos nuevos: las filas actuales siguen siendo la mejor información */
           setWarnText('crtmRt.refreshLost');
-          setMode(false);
+          setMode('sched');
+          return;
         }
+        // sin NINGÚN dato en pantalla: error visible en vez del placeholder eterno
+        showLoadError();
       }
     }
 

@@ -5,7 +5,9 @@
    de _headers y middleware (las fuentes son self-hosted desde 2026-09-06: ya no
    quedan fetches cross-origin en este SW) */
 const API_ORIGIN = 'https://api.madmovil.es';
-const VERSION = 'v6';
+// v6→v7 (2026-12-03): purga caches de assets con respuestas no-OK cacheadas por el bug de
+// abajo (un chunk roto cacheado cache-first mataba esa isla del dispositivo para siempre)
+const VERSION = 'v7';
 const STATIC_CACHE = `madmovil-static-${VERSION}`;
 const RUNTIME_CACHE = `madmovil-runtime-${VERSION}`;
 // Con barra final, como las reglas de _headers: Workers Assets sirve /offline/ y responde
@@ -94,8 +96,13 @@ self.addEventListener('fetch', (event) => {
         (cached) =>
           cached ||
           fetch(request).then((response) => {
-            const copy = response.clone();
-            void caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            // Solo 200: un 404/5xx transitorio cacheado aquí lo serviría PARA SIEMPRE
+            // (cache-first) y esa isla dejaría de ejecutarse en el dispositivo — el
+            // handler de navegación ya lo comprobaba, los assets no (hallazgo 2026-12-03)
+            if (response.ok) {
+              const copy = response.clone();
+              void caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            }
             return response;
           })
       )
