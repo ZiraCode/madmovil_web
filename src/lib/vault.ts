@@ -7,7 +7,14 @@
 // Todo Web Crypto nativo, cero dependencias.
 import { API_BASE_URL } from './config';
 import { base64ToBytes, bytesToBase64, bytesToBase64url, bytesToUtf8, utf8ToBytes } from './encoding';
-import { applyImport, exportFavoritesJson, getLocalFavorites, parseFavoritesDoc, planImport, sameFavorites } from './favorites';
+import {
+  exportFavoritesJson,
+  getLocalVaultState,
+  mergeVaultState,
+  parseVaultDoc,
+  sameVaultState,
+  setLocalVaultState,
+} from './favorites';
 
 // —— Código secreto (base32 Crockford: sin I, L, O, U) ——————————————————————————
 
@@ -369,26 +376,29 @@ async function pull(): Promise<void> {
     writeVaultStatus(statusWith(prev, { state: 'error', error: remote.error.code, message: remote.error.message }));
     return;
   }
-  let favorites: ReturnType<typeof parseFavoritesDoc>;
+  let remoteDoc: ReturnType<typeof parseVaultDoc>;
   try {
-    favorites = parseFavoritesDoc(await decryptVault(engine.encKey, remote.payload, remote.nonce), { allowEmpty: true });
+    remoteDoc = parseVaultDoc(await decryptVault(engine.encKey, remote.payload, remote.nonce));
   } catch {
     writeVaultStatus(statusWith(prev, { state: 'error', error: 'corrupt' }));
     return;
   }
-  const plan = planImport(favorites);
-  if (plan.added.length > 0 || plan.replaced.length > 0) {
+  // Merge con lapidas (#5): los borrados hechos en otro dispositivo se aplican aquí y no
+  // se resucita nada — antes un borrado no dejaba rastro y este pull lo re-subía
+  const local = getLocalVaultState();
+  const merged = mergeVaultState(local, remoteDoc);
+  if (!sameVaultState(local, merged)) {
     suppressPush = true;
     try {
-      applyImport(plan);
+      setLocalVaultState(merged.favorites, merged.removed);
     } finally {
       suppressPush = false;
     }
   }
-  // El PUT del pull solo si el remoto NO refleja ya los favoritos locales: el payload
-  // lleva exportedAt (nuevo en cada export), así que sin esto cada carga de página
-  // pagaba un PUT + un cifrado AES-GCM aunque nada hubiese cambiado
-  if (sameFavorites(getLocalFavorites(), favorites)) {
+  // El PUT del pull solo si el remoto NO refleja ya el estado local (favoritos + lapidas):
+  // el payload lleva exportedAt (nuevo en cada export), así que sin esto cada carga de
+  // página pagaba un PUT + un cifrado AES-GCM aunque nada hubiese cambiado
+  if (sameVaultState(getLocalVaultState(), remoteDoc)) {
     writeVaultStatus({ state: 'ok', lastSyncAt: new Date().toISOString() });
     return;
   }
@@ -433,20 +443,23 @@ export async function activateVault(code: string, remember: boolean): Promise<Va
   }
   const remote = await getVault(keys.authToken);
   if (!remote.ok) return remote.error.code;
-  let favorites: ReturnType<typeof parseFavoritesDoc>;
+  let remoteDoc: ReturnType<typeof parseVaultDoc>;
   try {
-    favorites = parseFavoritesDoc(await decryptVault(keys.encKey, remote.payload, remote.nonce), { allowEmpty: true });
+    remoteDoc = parseVaultDoc(await decryptVault(keys.encKey, remote.payload, remote.nonce));
   } catch {
     return 'corrupt';
   }
   storeCode(code, remember);
   engine = keys;
   attachListeners();
-  const plan = planImport(favorites);
-  if (plan.added.length > 0 || plan.replaced.length > 0) {
+  // Mismo merge con lapidas que el pull: activar un código en un dispositivo que tenía
+  // favoritos no debe resucitar los que otro borró, ni perder los locales
+  const local = getLocalVaultState();
+  const merged = mergeVaultState(local, remoteDoc);
+  if (!sameVaultState(local, merged)) {
     suppressPush = true;
     try {
-      applyImport(plan);
+      setLocalVaultState(merged.favorites, merged.removed);
     } finally {
       suppressPush = false;
     }
