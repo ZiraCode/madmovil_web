@@ -1,0 +1,136 @@
+---
+// Reto de Turnstile para la app Android (ANDROID_PETICIONES.md #2): la app no puede renderizar
+// Turnstile de forma nativa, así que carga esta página MÍNIMA en una WebView y recoge el token
+// vía postMessage al objeto `MadMovilTurnstile` (inyectado con addWebMessageListener, restringido
+// por la app al origen https://www.madmovil.es). En un navegador normal el objeto no existe: la
+// página solo muestra el reto y no hace nada más.
+//
+// Requisitos del contrato con la app:
+// - ?lang=es|en (default es); la ruta también existe bajo /en/ (locale del middleware)
+// - sin layout, sin cabecera/pie/navegación, sin enlaces, sin SW (no se registra) y sin scripts
+//   aparte del de Turnstile y este mínimo handler
+// - al resolver: window.MadMovilTurnstile?.postMessage(JSON.stringify({ token }))
+// - si falla/cadura/no carga: postMessage(JSON.stringify({ error: 'failed' | 'expired' | 'load' }))
+// - el token NO se envía a ningún sitio ni se guarda
+//
+// prerender = false (SSR): el middleware aplica CSP (script inline por hash, ver scripts/check-csp.mjs),
+// Cache-Control no-store (sin CC explícito en la respuesta) y rate limit web. noindex por meta.
+import { TURNSTILE_SITEKEY } from '../../lib/config';
+import { translator } from '../../lib/i18n';
+
+export const prerender = false;
+
+const langParam = Astro.url.searchParams.get('lang');
+const locale =
+  langParam === 'es' || langParam === 'en' ? langParam : (Astro.locals.locale ?? 'es');
+const tr = translator(locale);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tr('appTurnstile.title')} · MadMovil</title>
+    <meta name="robots" content="noindex" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: #f5f1ea;
+        color: #1c1917;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        text-align: center;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #191512;
+          color: #f5f1ea;
+        }
+      }
+      main {
+        padding: 1.5rem;
+        max-width: 20rem;
+      }
+      h1 {
+        font-size: 1.125rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        font-size: 0.875rem;
+        margin: 0 0 1rem;
+        line-height: 1.4;
+      }
+      #turnstile-done {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>{tr('appTurnstile.title')}</h1>
+      <p id="turnstile-msg">{tr('appTurnstile.checking')}</p>
+      <div id="turnstile-holder" data-sitekey={TURNSTILE_SITEKEY}></div>
+      <span id="turnstile-done">{tr('appTurnstile.done')}</span>
+    </main>
+    <script is:inline>
+      // Token de Turnstile → app Android (postMessage). Determinista: nada interpolado aquí,
+      // el hash de la CSP (check-csp) no cambia con locale/sitekey/estación.
+      (function () {
+        'use strict';
+        function post(obj) {
+          try {
+            if (window.MadMovilTurnstile) {
+              window.MadMovilTurnstile.postMessage(JSON.stringify(obj));
+            }
+          } catch (err) {
+            /* la app no está escuchando (navegador normal) */
+          }
+        }
+        var holder = document.getElementById('turnstile-holder');
+        var doneText = document.getElementById('turnstile-done');
+        var msg = document.getElementById('turnstile-msg');
+        function onToken(token) {
+          post({ token: token });
+          if (msg && doneText) msg.textContent = doneText.textContent;
+        }
+        function render() {
+          var ts = window.turnstile;
+          if (!ts) {
+            post({ error: 'load' });
+            return;
+          }
+          ts.render(holder, {
+            sitekey: holder.getAttribute('data-sitekey'),
+            execution: 'render',
+            callback: onToken,
+            'error-callback': function () {
+              post({ error: 'failed' });
+            },
+            'expired-callback': function () {
+              post({ error: 'expired' });
+              try {
+                ts.reset();
+              } catch (err) {
+                /* noop */
+              }
+            },
+          });
+        }
+        var s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = render;
+        s.onerror = function () {
+          post({ error: 'load' });
+        };
+        document.head.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

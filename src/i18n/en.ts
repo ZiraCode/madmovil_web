@@ -539,6 +539,12 @@ const en: Messages = {
   'crtm.noScheduleShort': 'No official timetables: the CRTM feed has expired',
   'crtm.noScheduleLineNote': 'The stations and route of this line are still shown.',
   'crtm.noScheduleStopNote': 'No scheduled departures are available for this station.',
+
+  // /app/turnstile page: Turnstile challenge embedded in the Android app's WebView
+  // (ANDROID_PETICIONES.md #2) — minimal strings, the page has no layout or navigation
+  'appTurnstile.title': 'Verification',
+  'appTurnstile.checking': 'Checking that you are not a robot…',
+  'appTurnstile.done': 'Verification complete. You can go back to the app.',
 };
 
 export default en;

@@ -19,7 +19,8 @@ export default defineConfig({
     // (/, /lineas, /mapa, /favoritos, /incidencias) no son rutas (el middleware las
     // reescribe), así que se inyectan con customPages; sin eso solo las 4 legales tendrían
     // alternates. Se excluyen 404 y offline (y gemelas /en): páginas de error/fallback, no
-    // contenido. Las URLs salen con trailing slash (formato directory de Astro): verificadas
+    // contenido; y /app/*: utilidades para la app Android (Turnstile), no indexables.
+    // Las URLs salen con trailing slash (formato directory de Astro): verificadas
     // 200 en producción (el routing SSR casa /lineas y /lineas/), y el canonical de cada
     // página consolida la variante. Las paradas/líneas SSR bajo demanda no son enumerables.
     sitemap({
@@ -31,7 +32,9 @@ export default defineConfig({
         `${SITE}/en/favoritos/`,
         `${SITE}/en/incidencias/`,
       ],
-      filter: (page) => !/(^|\/)(404|offline)\/?$/.test(new URL(page).pathname),
+      filter: (page) =>
+        !/(^|\/)(404|offline)\/?$/.test(new URL(page).pathname) &&
+        !new URL(page).pathname.startsWith('/app/'),
     }),
   ],
   // i18n (Fase 8): ES por defecto SIN prefijo (URLs ya indexadas intactas) y EN en /en.
