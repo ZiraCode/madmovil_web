@@ -535,6 +535,12 @@ const es = {
   'crtm.noScheduleShort': 'Sin horarios oficiales: el feed del CRTM está caducado',
   'crtm.noScheduleLineNote': 'Las estaciones y el recorrido de la línea sí se muestran.',
   'crtm.noScheduleStopNote': 'No hay salidas programadas disponibles para esta estación.',
+
+  // Página /app/turnstile: reto de Turnstile embebido en la WebView de la app Android
+  // (ANDROID_PETICIONES.md #2) — cadenas mínimas, la página no lleva layout ni navegación
+  'appTurnstile.title': 'Verificación',
+  'appTurnstile.checking': 'Comprobando que no eres un robot…',
+  'appTurnstile.done': 'Verificación completada. Puedes volver a la aplicación.',
 };
 
 export type Messages = { [K in keyof typeof es]: string };

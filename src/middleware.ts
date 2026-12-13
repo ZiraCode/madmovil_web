@@ -14,19 +14,21 @@ import { setSsrApiKey } from './lib/ssr-key';
 // NOTA: bindings vía `cloudflare:workers` (Astro.locals.runtime.env se eliminó en Astro v6+)
 const RATE_LIMIT_PERIOD_SEC = 60;
 
-// Los scripts inline ejecutables que emite el build son SOLO 5 (Astro inlinea los pequeños
+// Los scripts inline ejecutables que emite el build son SOLO 6 (Astro inlinea los pequeños
 // y el resto va externo en /_astro/*, cubierto por 'self'): FOUC del tema (Layout is:inline),
 // tema/locale/hoja "Más" (Layout, fusionado y minificado), registro del SW, el retry de
 // ErrorState/OfflinePage y la decisión de la intro de la home (index.astro is:inline, lee
 // localStorage ANTES del primer pintado para no mostrarla y ocultarla con favoritos). La
 // CSP los autoriza POR HASH (sin 'unsafe-inline', hallazgo ZAP): si se toca alguno,
-// regenerarlos con `node scripts/check-csp.mjs` (falla el CI si falta).
+// regenerarlos con `node scripts/check-csp.mjs` (falla el CI si falta). El 6º es el handler
+// de Turnstile de /app/turnstile (página mínima para la WebView de la app Android).
 const INLINE_SCRIPT_HASHES = [
   "'sha256-yVjx52Fjxb4Mox4L3V7VbZAi7FEwuyp1eneZagMlYbU='",
   "'sha256-qTS00+0zG8+5cXy2aFhBGW2lNnwdd4hcPCx3jKw4GQw='",
   "'sha256-Yn2Jotsfmm7i47U+E14Xk6Op+XTBd+SxGesXU75ZTqo='",
   "'sha256-A3M8oQCNY+ZmfxkftNMpLeUK7TbchHmPaJu31vwcfe4='",
   "'sha256-IMJD+lIY5e4IIpRTt1PgNoYZWEwx+3D1Zc5zEZ5X7oo='",
+  "'sha256-RQfpTT1VeQ6J0uZLbFy/KbZlqu7CuuQJc+4ohDMDMCk='",
 ];
 
 function cspDirective(): string {
