@@ -140,6 +140,35 @@ export interface CrtmDirectionTimetable {
   services: CrtmTimetableService[];
 }
 
+// Frecuencias aproximadas del último feed publicado (/crtm/lines/timetable, líneas de red
+// en catálogo con frequencies.txt: hoy las de metro). "Cada cuánto pasa aprox." por
+// dirección — NUNCA un horario (first/last siguen null): es un estimado, no vigencia.
+// days = [lunes..domingo] con 1 = circula, MISMO formato que los days de los services
+// (daysLabel lo pinta); from/to en convención GTFS HH:MM y pueden ser ≥24:00 (madrugada
+// del día siguiente → gtfsTimeLabel). Keyar la sección por presencia del bloque, no por
+// el message de la respuesta.
+export interface CrtmIndicativeFreqBand {
+  from: string;
+  to: string;
+  headwayMin: number;
+}
+
+export interface CrtmIndicativeFreqPattern {
+  days: number[];
+  bands: CrtmIndicativeFreqBand[];
+}
+
+export interface CrtmIndicativeFreqDirection {
+  id: number;
+  headsign: string;
+  patterns: CrtmIndicativeFreqPattern[];
+}
+
+export interface CrtmIndicativeFreq {
+  feedVersions: string[];
+  directions: CrtmIndicativeFreqDirection[];
+}
+
 export interface CrtmTimetableDoc {
   label: string;
   routeId: string;
@@ -148,6 +177,7 @@ export interface CrtmTimetableDoc {
   municipality: string;
   directions: CrtmDirectionTimetable[];
   noSchedule?: CrtmNoSchedule;
+  indicativeFreq?: CrtmIndicativeFreq;
 }
 
 export interface CrtmLinesResponse {
@@ -226,12 +256,16 @@ export interface CrtmLineIncidents {
 // tripId exacto — retrasos, cancelaciones, andén (vía), posición y número de tren,
 // accesibilidad; los refuerzos (added) se inyectan desde el RT sin horario: dest/
 // scheduledISO/time/dayOffset/dir llegan a null y solo estimatedISO/arrivesInMin van
-// rellenos. En el resto de redes (bus interurbano/urbano, ML, metro): estimaciones del SAE
-// vía el widget oficial del CRTM — network/lineName/vehicle por item, sin delay/plataforma
-// (realtime POR ITEM = SAE de su línea: false = hora teórica). Los intercambiadores modo 10
-// MEZCLAN redes (Pinar 10_1 sirve ML1 + L1 + L4): distinguir SIEMPRE por item.network, los
-// labels están duplicados entre redes. Sin feed RT el server degrada a tablón teórico con
-// realtime.available: false (no es error; scheduledISO = estimatedISO, dayOffset puede ser 1).
+// rellenos. En estaciones de metro (4_*): teleindicadores oficiales de Metro de Madrid
+// (realtime.source 'metro-teleindicadores') con platform (andén) por item; si la fuente
+// cae, degradación al widget con source 'crtm-widget' y SIN platform. Una línea sin doc
+// en el feed (p. ej. L3) llega con routeId y dir a null: el chip se pinta por line y nada
+// debe asumir dir. En bus/ML: estimaciones del SAE vía el widget oficial del CRTM —
+// network/lineName/vehicle por item, sin delay/plataforma (realtime POR ITEM = SAE de su
+// línea: false = hora teórica). Los intercambiadores modo 10 MEZCLAN redes (Pinar 10_1
+// sirve ML1 + L1 + L4): distinguir SIEMPRE por item.network, los labels están duplicados
+// entre redes. Sin feed RT el server degrada a tablón teórico con realtime.available:
+// false (no es error; scheduledISO = estimatedISO, dayOffset puede ser 1).
 export interface CrtmArrivalItem {
   line: string | null;
   routeId: string | null;
@@ -251,6 +285,8 @@ export interface CrtmArrivalItem {
   tripId?: string;
   canceled?: boolean;
   delaySec?: number;
+  // Andén/vía: r_* GTFS-RT de Renfe ("Vía N") y metro teleindicadores ("Andén N");
+  // SOLO en el flujo sano — en degradación al widget no llega y no se pinta
   platform?: string;
   accessible?: boolean;
   trainId?: string;
@@ -274,8 +310,10 @@ export interface CrtmStopArrivals {
   departures: CrtmArrivalItem[];
   realtime: {
     available: boolean;
-    // 'crtm-widget' en paradas no r_* (SAE del widget oficial); ausente en Cercanías
-    source?: 'crtm-widget';
+    // 'crtm-widget' en el flujo SAE del widget (bus/ML, y metro en degradación);
+    // 'metro-teleindicadores' en estaciones de metro (4_*) con los teleindicadores
+    // oficiales de Metro de Madrid; ausente en Cercanías (GTFS-RT de Renfe)
+    source?: 'crtm-widget' | 'metro-teleindicadores';
     feedTimestamp?: string;
   };
   attribution: string;

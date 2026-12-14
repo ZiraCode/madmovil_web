@@ -9,9 +9,11 @@
 // "Programado" y banner warn, nunca error. HISTÉRESIS: un snapshot degradado PUNTUAL no
 // bascula — las filas RT actuales siguen siendo la mejor información durante 3 min (la
 // señal available fluctúa por snapshot y por isolate del server).
-// Diferencias por red: andén/retraso/nº de tren SOLO en r_*; en el resto cada item trae
-// network (badge de red: los intercambiadores modo 10 MEZCLAN líneas de metro y ML con
-// labels duplicados entre redes), lineName (título del chip) y ±vehicle (SAE).
+// Diferencias por red: vía/retraso/nº de tren en r_* (GTFS-RT de Renfe); andén en estaciones
+// de metro (4_*, teleindicadores oficiales de Metro de Madrid — NO llega en degradación al
+// widget y no se pinta); en el resto cada item trae network (badge de red: los intercambiadores
+// modo 10 MEZCLAN líneas de metro y ML con labels duplicados entre redes), lineName (título
+// del chip) y ±vehicle (SAE).
 import { ETA_ROW, ETA_ROW_GROUP, LIST_CLASS, ROW_CLASS } from '../lib/cards';
 import { cercaniasLineColors, chipFallbackColors, displayStopName, isCercaniasStop, lineColorChipStyle, networkLabel } from '../lib/crtm';
 import { departureEtaLabel, isoTimeLabel } from '../lib/departures';
@@ -278,7 +280,7 @@ function destOf(d: CrtmArrivalItem): string {
                       )}
                       {d.platform && (
                         <span class="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-ink-2">
-                          {t(locale, 'cercanias.platform', { n: d.platform })}
+                          {t(locale, isCercanias ? 'cercanias.platform' : 'crtmRt.platform', { n: d.platform })}
                         </span>
                       )}
                       {d.vehicle && (
@@ -434,7 +436,7 @@ function destOf(d: CrtmArrivalItem): string {
       }
       if (d.platform) {
         tags.push(
-          `<span class="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-ink-2">${escapeHtml(t(locale, 'cercanias.platform', { n: d.platform }))}</span>`
+          `<span class="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-ink-2">${escapeHtml(t(locale, isCercanias ? 'cercanias.platform' : 'crtmRt.platform', { n: d.platform }))}</span>`
         );
       }
       if (d.vehicle) {
@@ -547,11 +549,26 @@ function destOf(d: CrtmArrivalItem): string {
       document.getElementById('crtm-rt-noschedule')?.remove();
     }
 
-    function applyUpdate(items: CrtmArrivalItem[], available: boolean): void {
+    // Atribución del pie según la fuente de ESTE refresco (el server la cambia): las
+    // estaciones de metro con la fuente sana vienen de los teleindicadores oficiales de
+    // Metro de Madrid; en degradación al widget (y en bus/ML) la del widget de siempre.
+    // Se toca SOLO en los caminos que repintan filas: la histéresis (retorno temprano)
+    // mantiene pie y filas coherentes mientras duren los datos vivos en pantalla
+    function footText(source?: string): string {
+      const rt = isCercanias
+        ? t(locale, 'cercanias.renfeRtAttribution')
+        : source === 'metro-teleindicadores'
+          ? t(locale, 'crtmRt.metroAttribution')
+          : t(locale, 'crtmRt.widgetAttribution');
+      return `${rt} · ${isCercanias ? t(locale, 'crtm.renfeAttribution') : '© Consorcio Regional de Transportes de Madrid (CRTM)'}`;
+    }
+
+    function applyUpdate(items: CrtmArrivalItem[], available: boolean, source?: string): void {
       if (available) {
         lastLiveAt = Date.now();
         liveRendered = true;
         setMode('live');
+        if (foot) foot.textContent = footText(source);
         if (ensureList()) render(items);
         tick();
         return;
@@ -560,6 +577,7 @@ function destOf(d: CrtmArrivalItem): string {
       liveRendered = false;
       setWarnText(isCercanias ? 'cercanias.rtUnavailable' : 'crtmRt.rtUnavailable');
       setMode('sched');
+      if (foot) foot.textContent = footText(source);
       if (ensureList()) render(items);
       tick();
     }
@@ -604,7 +622,7 @@ function destOf(d: CrtmArrivalItem): string {
         const res = await fetch(`${API_BASE_URL}/crtm/stops/arrivals/${encodeURIComponent(code)}?window=${windowMin}`, { signal });
         const body = (await res.json()) as {
           status: string;
-          data?: { departures: CrtmArrivalItem[]; realtime: { available: boolean }; noScheduleData?: CrtmStopArrivals['noScheduleData'] };
+          data?: { departures: CrtmArrivalItem[]; realtime: { available: boolean; source?: 'crtm-widget' | 'metro-teleindicadores' }; noScheduleData?: CrtmStopArrivals['noScheduleData'] };
         };
         if (!res.ok || body.status === 'error' || !body.data) throw new Error('respuesta de error');
         failStreak = 0;
@@ -619,7 +637,7 @@ function destOf(d: CrtmArrivalItem): string {
           return;
         }
         hideNotice();
-        applyUpdate(body.data.departures, body.data.realtime?.available ?? false);
+        applyUpdate(body.data.departures, body.data.realtime?.available ?? false, body.data.realtime?.source);
       } catch {
         if (signal.aborted) return;
         failStreak += 1;

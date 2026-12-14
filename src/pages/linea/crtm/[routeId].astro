@@ -74,6 +74,38 @@ const municipality = trimMunicipality(detail?.municipality ?? timetable?.municip
 // horarios. En su lugar va el banner (NoScheduleNotice) y la página sigue igual por lo demás.
 const noSchedule = detail?.noSchedule ?? timetable?.noSchedule ?? null;
 
+// Frecuencias aproximadas (red en catálogo con frequencies.txt: hoy las de metro): "cada
+// cuánto pasa" por dirección según el ÚLTIMO feed publicado. Va DEBAJO del aviso "Sin
+// horarios oficiales", nunca en su lugar, y la sección se keya por presencia del bloque
+// (no parseando el message). Bandas GTFS ≥24:00 con el mismo gtfsTimeLabel que first/last,
+// days [lunes..domingo] con el mismo daysLabel que los services.
+const indicativeFreq = timetable?.indicativeFreq ?? null;
+
+// "20250527" → "mayo de 2025": la nota cita el feed del que salen los estimados
+function feedVersionLabel(version: string): string {
+  if (!/^\d{8}$/.test(version)) return version;
+  return new Date(Number(version.slice(0, 4)), Number(version.slice(4, 6)) - 1).toLocaleDateString(
+    locale === 'en' ? 'en-GB' : 'es-ES',
+    { month: 'long', year: 'numeric' }
+  );
+}
+const freqFeedDate = indicativeFreq?.feedVersions.map(feedVersionLabel).join(', ') ?? '';
+// Patrones ordenados por primer día activo: el feed los trae en su orden interno (sáb,
+// dom, L–J, vier) y así la semana se lee de lunes a domingo
+const freqFirstDay = (days: number[]): number => days.findIndex((v) => v === 1);
+const freqDirections = indicativeFreq?.directions.map((dir) => ({
+  headsign: displayStopName(dir.headsign),
+  patterns: [...dir.patterns]
+    .sort((a, b) => freqFirstDay(a.days) - freqFirstDay(b.days))
+    .map((p) => ({
+      days: daysLabel(locale, p.days),
+      bands: p.bands.map((b) => ({
+        range: `${gtfsTimeLabel(locale, b.from)}–${gtfsTimeLabel(locale, b.to)}`,
+        headwayMin: b.headwayMin,
+      })),
+    })),
+})) ?? [];
+
 // Solo http(s): route_url viene del feed GTFS y un esquema javascript: no debe llegar al href
 const officialUrl = safeExternalUrl(detail?.url);
 
@@ -374,6 +406,34 @@ const lineJsonLd = detail
                 </div>
             </section>
           )
+        )}
+
+        {freqDirections.length > 0 && (
+          <section class="mt-4 overflow-hidden rounded-xl border border-line bg-surface shadow-xs" aria-label={tr('lineCrtm.freqHeading')}>
+            <h2 class="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-3">{tr('lineCrtm.freqHeading')}</h2>
+            <p class="border-b border-line px-4 py-2.5 text-xs font-medium text-ink-3">{t(locale, 'lineCrtm.freqNote', { date: freqFeedDate })}</p>
+            <div class="divide-y divide-line">
+              {freqDirections.map((dir) => (
+                <div class="px-4 py-3.5">
+                  <p class="text-sm font-semibold text-ink">{dir.headsign}</p>
+                  <ul class="mt-2 space-y-1.5">
+                    {dir.patterns.map((p) => (
+                      <li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs tabular-nums text-ink-3">
+                        <span class="font-semibold text-ink-2">{p.days}</span>
+                        <span class="flex flex-wrap gap-x-3 gap-y-1">
+                          {p.bands.map((b) => (
+                            <span>
+                              {b.range} · {t(locale, 'lineCrtm.freqEvery', { min: b.headwayMin })}
+                            </span>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {mapDirections.length > 0 && (
