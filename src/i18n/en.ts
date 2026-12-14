@@ -214,6 +214,9 @@ const en: Messages = {
   'lineCrtm.datesCount': '{n} date',
   'lineCrtm.datesCount_plural': '{n} dates',
   'lineCrtm.validFromTo': 'from {from} to {to}',
+  'lineCrtm.freqHeading': 'Approximate frequencies',
+  'lineCrtm.freqNote': 'An estimate of how often the service runs, based on the last published CRTM feed ({date}); not official timetables.',
+  'lineCrtm.freqEvery': 'every {min} min',
   'lineCrtm.stopsNote': 'Theoretical timetable per direction',
   'lineCrtm.stopsNoteNoSchedule': 'Stations of the line per direction',
   'lineCrtm.incidentsAffect': 'Service disruption',
@@ -429,7 +432,9 @@ const en: Messages = {
   'crtmRt.errorFallback': 'Next arrivals could not be loaded',
   'crtmRt.estimatedTitle': 'Estimated time from CRTM real-time data',
   'crtmRt.vehicle': 'Vehicle {id}',
+  'crtmRt.platform': 'Platform {n}',
   'crtmRt.widgetAttribution': 'Real-time: official CRTM widget (www.crtm.es)',
+  'crtmRt.metroAttribution': 'Real-time: official Metro de Madrid information displays (serviciosapp.metromadrid.es)',
 
   // BusMap (/parada)
   'busMap.aria': 'Stop map and incoming buses',

@@ -211,6 +211,9 @@ const es = {
   'lineCrtm.datesCount': '{n} fecha',
   'lineCrtm.datesCount_plural': '{n} fechas',
   'lineCrtm.validFromTo': 'del {from} al {to}',
+  'lineCrtm.freqHeading': 'Frecuencias aproximadas',
+  'lineCrtm.freqNote': 'Estimación de cada cuánto pasa el servicio según el último feed publicado del CRTM ({date}); no son horarios oficiales.',
+  'lineCrtm.freqEvery': 'cada {min} min',
   'lineCrtm.stopsNote': 'Horario teórico por sentido',
   'lineCrtm.stopsNoteNoSchedule': 'Estaciones de la línea por sentido',
   'lineCrtm.incidentsAffect': 'Afectación en servicio',
@@ -425,7 +428,9 @@ const es = {
   'crtmRt.errorFallback': 'No se pudieron cargar las próximas llegadas',
   'crtmRt.estimatedTitle': 'Hora estimada con el tiempo real del CRTM',
   'crtmRt.vehicle': 'Vehículo {id}',
+  'crtmRt.platform': 'Andén {n}',
   'crtmRt.widgetAttribution': 'Tiempo real: widget oficial del CRTM (www.crtm.es)',
+  'crtmRt.metroAttribution': 'Tiempo real: teleindicadores oficiales de Metro de Madrid (serviciosapp.metromadrid.es)',
 
   // BusMap (/parada)
   'busMap.aria': 'Mapa de la parada y buses en camino',
