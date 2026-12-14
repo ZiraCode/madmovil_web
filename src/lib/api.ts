@@ -1,4 +1,4 @@
-import type { ApiResponse, BusArrival, CatalogData, Line, LineIncidents, LineRoute, LineTimetable, Stop, StopDetail } from '../types/api';
+import type { ApiResponse, CatalogData, Line, LineIncidents, LineRoute, LineTimetable, Stop, StopArrivals, StopDetail } from '../types/api';
 import type { CrtmDaySchedule, CrtmLineDetailDoc, CrtmLineDocsResponse, CrtmLineIncidents, CrtmLineRouteDoc, CrtmLinesResponse, CrtmStopArrivals, CrtmStopSearchResponse, CrtmTimetableDoc } from '../types/crtm';
 import type { ConnectionsData } from '../types/connections';
 import type { SearchResponse } from '../types/search';
@@ -151,7 +151,7 @@ export function unifiedSearch(q: string, opts?: { lines?: number; stops?: number
   return request(`/search?${params}`, opts?.signal ? { signal: opts.signal } : undefined);
 }
 
-export function searchStopById(stopId: string): Promise<{ count: number; stops: Stop[] }> {
+export function searchStopById(stopId: string): Promise<{ count: number; stops: Stop[]; accessibilityAsOf?: string | null }> {
   return request(`/stops/search?stopId=${encodeURIComponent(stopId)}`);
 }
 
@@ -166,7 +166,7 @@ export function getStopDetail(stopId: string): Promise<StopDetail> {
   return request(`/stops/detail/${encodeURIComponent(stopId)}`);
 }
 
-export function getArrivals(stopId: string, line?: string): Promise<{ stopId: string; line: string | null; count: number; arrivals: BusArrival[] }> {
+export function getArrivals(stopId: string, line?: string): Promise<StopArrivals> {
   const query = line ? `?line=${encodeURIComponent(line)}` : '';
   return request(`/stops/arrivals/${encodeURIComponent(stopId)}${query}`);
 }

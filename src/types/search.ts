@@ -3,6 +3,7 @@
 // El ranking lo hace el server (línea exacta > prefijo > nombre; código > nombre >
 // dirección > municipio): el cliente solo pinta en el orden que llega.
 
+import type { StopAccessibility } from './api';
 import type { CrtmLineColors, CrtmNetwork } from './crtm';
 
 export type SearchSource = 'emt' | 'crtm';
@@ -33,6 +34,8 @@ export interface SearchStopResult {
   lines: string[];
   networks: SearchNetwork[];
   match: string;
+  /** Grado de accesibilidad del Consorcio por parada (null = sin dato) */
+  accessibility?: StopAccessibility | null;
 }
 
 export interface SearchResultsGroup<T> {
@@ -48,4 +51,6 @@ export interface SearchResponse {
   stops: SearchResultsGroup<SearchStopResult>;
   /** Familia de datos que falló en el server: la búsqueda degrada, no aborta */
   degraded?: SearchSource[];
+  /** Fecha del snapshot de accesibilidad ('YYYY-MM-DD'), una vez por respuesta */
+  accessibilityAsOf?: string | null;
 }

@@ -88,6 +88,7 @@ git clone https://github.com/ZiraCode/madmovil_web.git
 cd madmovil_web
 npm install
 npm run dev       # http://localhost:4321
+npm test          # unit tests (vitest)
 npm run check     # astro check, must pass with 0 errors
 npm run build     # production build to dist/
 ```
@@ -117,6 +118,7 @@ verified on every CI build with `scripts/check-csp.mjs`.
 | i18n | Own middleware: Spanish by default, English under `/en` |
 | Security | CSP with per-build script hashes, HSTS, rate limiting per IP |
 | Data | [MadMovil API](https://github.com/ZiraCode/madmovil_server) |
+| Tests | Vitest (unit tests for the pure mapping helpers in `src/lib`) |
 
 ## Development
 
