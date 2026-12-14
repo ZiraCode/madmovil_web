@@ -201,6 +201,24 @@ const en: Messages = {
   'stopCrtm.mapSurface': 'Map showing the stop location',
   'stopCrtm.mapNote': 'It marks the stop location; it does not show moving vehicles.',
 
+  // Stop accessibility (StopAccessibility.astro: header of /parada and /parada/crtm). Same
+  // strings as the Android app (accessibility_*): the grade label and, on expand, what it
+  // means — for stations and for bus stops, where 'none' reads "not adapted"
+  'access.total': 'Accessible',
+  'access.partial': 'Partly accessible',
+  'access.noneStation': 'Not accessible',
+  'access.noneStop': 'Stop not adapted',
+  'access.totalStation': 'The transport consortium rates this station as accessible for people with reduced mobility.',
+  'access.totalStop': 'The transport consortium rates this stop as adapted for people with reduced mobility.',
+  'access.partialStation':
+    'The transport consortium rates this station as only partly accessible: some entrances, platforms or lines may have stairs.',
+  'access.partialStop': 'The transport consortium rates this stop as only partly adapted.',
+  'access.noneStationInfo': 'The transport consortium rates this station as not accessible: expect stairs.',
+  'access.noneStopInfo': 'The transport consortium does not rate this stop as adapted (kerb, platform).',
+  'access.stopNotBuses': 'This is about the stop, not the buses.',
+  'access.asOf': 'Survey from {month}. Lifts and escalators out of service are not shown here.',
+  'access.noDate': 'Lifts and escalators out of service are not shown here.',
+
   // Transfers (/connections, stop page section)
   'transfers.heading': 'Transfers',
   'transfers.aria': 'Nearby transfer connections',

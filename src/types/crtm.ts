@@ -1,3 +1,5 @@
+import type { StopAccessibility, StopAccessibilityFields } from './api';
+
 export type CrtmNetwork = 'interurban' | 'urban' | 'ml' | 'metro' | 'cercanias';
 
 // "Modo catálogo" (feed de Metro caducado en el CRTM): la línea, sus estaciones y su
@@ -35,6 +37,9 @@ export interface CrtmStop {
   // ~0.98: la mitad de las estaciones de metro llegan a null) — SIEMPRE tolerar null
   municipality: string | null;
   lines: string[];
+  // Grado de accesibilidad del Consorcio por parada (listados search/nearby): la fecha del
+  // snapshot viaja UNA vez a nivel de data (accessibilityAsOf de la respuesta)
+  accessibility?: StopAccessibility | null;
 }
 
 export interface CrtmNearbyStop extends CrtmStop {
@@ -189,11 +194,14 @@ export interface CrtmStopSearchResponse {
   count: number;
   returned: number;
   stops: CrtmStop[];
+  /** Fecha del snapshot de accesibilidad ('YYYY-MM-DD'), una vez por listado */
+  accessibilityAsOf?: string | null;
 }
 
 export interface CrtmNearbyResponse {
   count: number;
   stops: CrtmNearbyStop[];
+  accessibilityAsOf?: string | null;
 }
 
 export interface CrtmLineDocsResponse<TDoc extends CrtmLineDetailDoc | CrtmTimetableDoc> {
@@ -298,12 +306,14 @@ export interface CrtmArrivalItem {
 
 export interface CrtmStopArrivals {
   stopCode: string;
+  // El bloque stop lleva el grado de accesibilidad JUNTO a su fecha (no confundir con el
+  // `accessible` de cada tren del array departures)
   stop: {
     code: string;
     name: string;
     municipality: string | null;
     zone: string | null;
-  };
+  } & StopAccessibilityFields;
   date: string;
   windowMin: number;
   count: number;

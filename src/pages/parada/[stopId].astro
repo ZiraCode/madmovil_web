@@ -5,8 +5,10 @@ import BusMap from '../../components/BusMap.astro';
 import ErrorState from '../../components/ErrorState.astro';
 import FavoriteButton from '../../components/FavoriteButton.astro';
 import FavoriteLines from '../../components/FavoriteLines.astro';
+import StopAccessibility from '../../components/StopAccessibility.astro';
 import StopTransfers from '../../components/StopTransfers.astro';
 import { getConnections, getStopDetail, mapApiError } from '../../lib/api';
+import { readStopAccessibility } from '../../lib/accessibility';
 import { href, t, translator } from '../../lib/i18n';
 import { busStopJsonLd, jsonLdHtml, pageUrl } from '../../lib/seo';
 import type { StopDetail, StopLineInfo } from '../../types/api';
@@ -81,6 +83,10 @@ function serviceSpan(ls: StopLineInfo[]): string | null {
 const daySpan = serviceSpan(dayLines);
 const nightSpan = serviceSpan(nightLines);
 const dayTypeToday = uniqueLines[0]?.dayType ?? null;
+
+// Grado de accesibilidad del Consorcio: viaja en el detail que ya pedimos (sin peticiones
+// extra). Sin dato (null, ausente o desconocido) la cabecera no pinta nada, nunca se supone
+const accessibility = stop ? readStopAccessibility(stop) : null;
 
 // SEO: parada con id + nombre + "horarios" (queries tipo "parada 62 horarios")
 const stopJsonLd = stop
@@ -182,6 +188,14 @@ const stopJsonLd = stop
                 )}
               </dl>
             </div>
+
+            {/* Fila propia de la rejilla (patrón de los chips): en móvil ocupa todo el ancho de
+                la losa, en escritorio la columna del título. La parada EMT siempre es bus */}
+            {accessibility && (
+              <div class="col-span-2 lg:col-span-1">
+                <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} />
+              </div>
+            )}
 
             <div class="col-span-2 lg:col-span-1">
               <FavoriteLines stopId={stop.stopId} labels={stop.lines.map((l) => l.label)} />

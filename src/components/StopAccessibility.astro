@@ -1,0 +1,56 @@
+---
+import { describeAccessibility } from '../lib/accessibility';
+import type { StopAccessibility } from '../types/api';
+
+// Grado de accesibilidad de la parada en la cabecera de la ficha (EMT y CRTM): una línea con
+// el símbolo y el texto del grado que, al pulsarla, despliega qué significa. Todo HTML nativo
+// (details/summary): sin JavaScript, así que no toca la CSP de hashes. Solo se monta cuando
+// hay grado — sin dato no se pinta NADA (nunca se supone "accesible").
+interface Props {
+  grade: StopAccessibility;
+  /** Fecha del snapshot del Consorcio ('YYYY-MM-DD'); sin ella la nota final pierde el mes */
+  asOf?: string | null;
+  /** Estación (metro, metro ligero, cercanías) frente a parada de autobús: cambia el texto de 'none' y la explicación */
+  station?: boolean;
+}
+
+const { grade, asOf, station = false } = Astro.props;
+const locale = Astro.locals.locale ?? 'es';
+const info = describeAccessibility({ grade, asOf, station, locale });
+
+// Material Symbols Rounded "accessible" y "not_accessible", weight 400 (Apache-2.0, Google):
+// los MISMOS glifos que la app Android, sobre su retícula de 960 (y de -960 a 0)
+const ACCESSIBLE_PATH = 'M396-80q-83 0-139.5-56.5T200-276q0-54 32.5-103t88.5-73q11-5 22-.5t16 15.5q5 11 .5 22T344-399q-38 16-60.5 50.5T261-276q0 58 38.5 97t96.5 39q38 0 72.5-21.5T518-221q5-12 16.5-17t22.5 0q11 5 15.5 16t-.5 22q-24 55-73 87.5T396-80Zm308.5-8.5Q696-97 696-110v-179H482q-30 0-51-21t-21-51v-247q0-30 21-51t51-21q23 0 39 9t38 35q37 43 79.5 74t91.5 40q13 2 21.5 11t8.5 22q0 13-9.5 21.5T729-461q-45-7-90.5-30.5T551-551v183h133q30 0 51 21t21 51v186q0 13-8.5 21.5T726-80q-13 0-21.5-8.5Zm-274-667Q409-777 409-807t21.5-51.5Q452-880 482-880t51.5 21.5Q555-837 555-807t-21.5 51.5Q512-734 482-734t-51.5-21.5Z';
+const NOT_ACCESSIBLE_PATH = 'M792-83 585-289H482q-31 0-51.5-20.5T410-361v-103L82-792q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l710 710q9 9 9 21t-9 21q-9 9-21.5 9T792-83Zm-396 3q-83 0-139.5-56.5T200-276q0-73 53-128.5T380-468v61q-54 5-87 45.5T260-276q0 57 39.5 96.5T396-140q49 0 88-33.5t43-85.5h61q-8 78-65 128.5T396-80Zm86-654q-30 0-51.5-21.5T409-807q0-30 21.5-51.5T482-880q30 0 51.5 21.5T555-807q0 30-21.5 51.5T482-734Zm278 245q0 13-9 21.5t-21 6.5q-47-7-93.5-31.5T551-551v57L413-632q8-22 25.5-35t41.5-13q21 0 35 6.5t31 23.5l38 41q26 29 65.5 54t80.5 33q13 2 21.5 11t8.5 22Z';
+// Con 'none' el símbolo va TACHADO: la silla sola diría "accesible", lo contrario que el texto
+const iconPath = info.struck ? NOT_ACCESSIBLE_PATH : ACCESSIBLE_PATH;
+---
+
+{/* min-h-11 = 44 px de diana, como el botón de favorito de al lado. -mx-2 px-2: el control
+    queda alineado con el borde del texto de la cabecera y, a la vez, la caja de hover y el
+    anillo de foco caben dentro del padding de la losa sin salirse de ella. El margen del
+    icono compensa el aire de su propia caja (3,75 px la silla, 1,37 px la silla tachada:
+    medido con getBBox) para que el trazo caiga bajo el borde del texto */}
+<details class="group mt-1.5" data-stop-accessibility={info.grade}>
+  <summary
+    class="-mx-2 inline-flex min-h-11 max-w-full list-none items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-brand-ink/10 focus-ring group-open:bg-brand-ink/10 [&::-webkit-details-marker]:hidden"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 -960 960 960"
+      fill="currentColor"
+      class:list={['size-[18px] shrink-0', info.struck ? '-ml-px' : '-ml-1']}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={iconPath} />
+    </svg>
+    <span>{info.label}</span>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4 shrink-0 text-ink-3 transition group-open:rotate-180" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+    </svg>
+  </summary>
+  <div class="mb-3 mt-1 space-y-2 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-ink-2 shadow-xs">
+    {info.notes.map((note) => <p>{note}</p>)}
+  </div>
+</details>

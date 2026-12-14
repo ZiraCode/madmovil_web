@@ -1,0 +1,1 @@
+{"status":"success","message":"Se encontraron 1 parada(s)","data":{"query":{"stopId":"4_12","name":null},"count":1,"returned":1,"stops":[{"code":"4_12","name":"SOL","address":"Plaza de la Puerta del Sol 6","lat":40.41688,"lon":-3.70326,"zone":"A","municipality":null,"lines":["1"],"accessibility":"total"}],"accessibilityAsOf":"2026-05-29"},"timestamp":"2026-12-14T15:32:57.255Z"}

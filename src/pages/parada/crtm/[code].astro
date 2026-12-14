@@ -6,8 +6,10 @@ import BusMap from '../../../components/BusMap.astro';
 import ErrorState from '../../../components/ErrorState.astro';
 import FavoriteButton from '../../../components/FavoriteButton.astro';
 import FavoriteCrtmLines from '../../../components/FavoriteCrtmLines.astro';
+import StopAccessibility from '../../../components/StopAccessibility.astro';
 import StopTransfers from '../../../components/StopTransfers.astro';
 import { getConnections, getCrtmDaySchedule, getCrtmLines, mapApiError, searchCrtmStopById } from '../../../lib/api';
+import { readStopAccessibility, type StopAccessibilityData } from '../../../lib/accessibility';
 import { chipFallbackColors, crtmLineItemStyle, displayStopName, isCercaniasStop, networkLabel, trimMunicipality } from '../../../lib/crtm';
 import { href, t, translator } from '../../../lib/i18n';
 import { busStopJsonLd, jsonLdHtml, pageUrl } from '../../../lib/seo';
@@ -30,6 +32,7 @@ const windowMin = WINDOW_OPTIONS.includes(windowParam) ? windowParam : 60;
 let stop: CrtmStop | null = null;
 let notFound = false;
 let artifactsDown = false;
+let accessibility: StopAccessibilityData | null = null;
 
 // Los códigos CRTM llevan guion bajo (metro ligero: 10_1, 10_5…): [A-Za-z0-9_]
 if (!/^[A-Za-z0-9_]+$/.test(code)) {
@@ -40,6 +43,11 @@ if (!/^[A-Za-z0-9_]+$/.test(code)) {
     const result = await searchCrtmStopById(code);
     if (result.stops.length > 0) {
       stop = result.stops[0];
+      // Grado de accesibilidad del Consorcio: viene en el search que ya pedimos (el mismo
+      // artefacto que el bloque stop de /crtm/stops/arrivals, que aquí no se pide en SSR).
+      // El grado va en la parada y la fecha del snapshot UNA vez a nivel de data del listado.
+      // Sin dato (null, ausente o desconocido) la cabecera no pinta nada, nunca se supone
+      accessibility = readStopAccessibility({ accessibility: stop.accessibility, accessibilityAsOf: result.accessibilityAsOf });
     } else {
       notFound = true;
       Astro.response.status = 404;
@@ -385,6 +393,15 @@ const transfers = (await transfersPromise) ?? null;
                 )}
               </dl>
             </div>
+
+            {/* Fila propia de la rejilla (patrón de los chips): en móvil ocupa todo el ancho de
+                la losa, en escritorio la columna del título. Estación (r_*, 4_*, 10_*) o parada
+                de bus decide el texto de 'none' y la explicación */}
+            {accessibility && (
+              <div class="col-span-2 lg:col-span-1">
+                <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} station={isStation} />
+              </div>
+            )}
 
             <div class="col-span-2 lg:col-span-1">
               <FavoriteCrtmLines

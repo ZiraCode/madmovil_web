@@ -5,6 +5,22 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
+// Grado de accesibilidad de la PARADA según el Consorcio de Transportes (grado de las capas
+// *_Estaciones del CRTM; PR #18 de madmovil_server, ANDROID_PETICIONES.md #6). Es OTRO dato
+// que el `accessible` de cada tren de Cercanías (vehículo, GTFS-RT de Renfe): no tienen por
+// qué coincidir. null, clave ausente o valor desconocido = sin dato: nunca se supone.
+export type StopAccessibility = 'total' | 'partial' | 'none';
+
+// Campos aditivos del grado. En las fichas viajan JUNTOS: en data de /stops/detail y de
+// /stops/arrivals (EMT, al lado de stopId) y en el bloque stop de /crtm/stops/arrivals; en los
+// listados el grado va en cada fila y accessibilityAsOf ('YYYY-MM-DD', la fecha del snapshot
+// del CRTM) UNA vez a nivel de data. Opcionales: un artefacto ausente en el server o una
+// respuesta cacheada de antes del despliegue no trae las claves
+export interface StopAccessibilityFields {
+  accessibility?: StopAccessibility | null;
+  accessibilityAsOf?: string | null;
+}
+
 export interface Stop {
   stopId: string;
   name: string;
@@ -13,6 +29,8 @@ export interface Stop {
     longitude: number;
   };
   lines: string[];
+  // Listados (/stops/search, /stops/nearby): la fecha del snapshot va a nivel de data
+  accessibility?: StopAccessibility | null;
 }
 
 export interface NearbyStop extends Stop {
@@ -51,7 +69,7 @@ export interface StopLineInfo {
   dayType: string;
 }
 
-export interface StopDetail {
+export interface StopDetail extends StopAccessibilityFields {
   stopId: string;
   name: string;
   postalAddress: string;
@@ -59,8 +77,18 @@ export interface StopDetail {
     latitude: number;
     longitude: number;
   };
-  pmv: string;
+  // null en muchas paradas (4455, 4135…), "61129" en otras (62)
+  pmv: string | null;
   lines: StopLineInfo[];
+}
+
+// /stops/arrivals/:stopId: el grado y su fecha van en data, al lado de stopId (la cabecera de
+// la ficha se pinta con lo que trae el tablón, sin más peticiones)
+export interface StopArrivals extends StopAccessibilityFields {
+  stopId: string;
+  line: string | null;
+  count: number;
+  arrivals: BusArrival[];
 }
 
 export interface DirectionInfo {

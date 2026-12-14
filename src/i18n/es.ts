@@ -198,6 +198,26 @@ const es = {
   'stopCrtm.mapSurface': 'Mapa con la ubicación de la parada',
   'stopCrtm.mapNote': 'Señala la ubicación de la parada; no muestra los vehículos en movimiento.',
 
+  // Accesibilidad de la parada (StopAccessibility.astro: cabecera de /parada y /parada/crtm).
+  // Mismos textos que la app Android (strings accessibility_*): etiqueta del grado y, al
+  // desplegar, su significado — en estación y en parada de bus, donde 'none' se lee "sin adaptar"
+  'access.total': 'Accesible',
+  'access.partial': 'Accesibilidad parcial',
+  'access.noneStation': 'No accesible',
+  'access.noneStop': 'Parada sin adaptar',
+  'access.totalStation':
+    'Según el Consorcio de Transportes, esta estación es accesible para personas con movilidad reducida.',
+  'access.totalStop':
+    'Según el Consorcio de Transportes, esta parada está adaptada para personas con movilidad reducida.',
+  'access.partialStation':
+    'Según el Consorcio de Transportes, esta estación es accesible solo en parte: algunos accesos, andenes o líneas pueden tener escaleras.',
+  'access.partialStop': 'Según el Consorcio de Transportes, esta parada está adaptada solo en parte.',
+  'access.noneStationInfo': 'Según el Consorcio de Transportes, esta estación no es accesible: cuenta con escaleras.',
+  'access.noneStopInfo': 'Según el Consorcio de Transportes, esta parada no está adaptada (bordillo, andén).',
+  'access.stopNotBuses': 'Se refiere a la parada, no a los autobuses.',
+  'access.asOf': 'Datos de {month}. Aquí no aparecen los ascensores ni las escaleras mecánicas averiados.',
+  'access.noDate': 'Aquí no aparecen los ascensores ni las escaleras mecánicas averiados.',
+
   // Transbordos (/connections, sección de la ficha de parada)
   'transfers.heading': 'Transbordos',
   'transfers.aria': 'Líneas de transbordo cercanas',
