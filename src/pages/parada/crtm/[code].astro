@@ -2,6 +2,7 @@
 import Layout from '../../../layouts/Layout.astro';
 import CrtmArrivalsBoard from '../../../components/CrtmArrivalsBoard.astro';
 import CrtmDaySchedule from '../../../components/CrtmDaySchedule.astro';
+import BusMap from '../../../components/BusMap.astro';
 import ErrorState from '../../../components/ErrorState.astro';
 import FavoriteButton from '../../../components/FavoriteButton.astro';
 import FavoriteCrtmLines from '../../../components/FavoriteCrtmLines.astro';
@@ -143,6 +144,9 @@ const seoTitle = stop
         })
       : t(locale, 'stopCrtm.seoTitleBus', { code, name: stopName })
   : t(locale, 'error.stopNotFoundTitle');
+
+// Mapa de ubicación: "estación" para r_*/4_/10_, "parada" para el resto (bus)
+const isStation = isCercaniasStation || isMetroStation || isMlStation;
 const stopJsonLd = stop
   ? jsonLdHtml(
       busStopJsonLd({
@@ -391,9 +395,9 @@ const transfers = (await transfersPromise) ?? null;
           </div>
         </section>
 
-        {/* Mismo reparto que /parada: llegadas en la columna principal y líneas en la
-            lateral. La rejilla va siempre, aunque no haya líneas: sin ella las filas de
-            llegadas se estirarían hasta los 1280 px del shell */}
+        {/* Mismo reparto que /parada: llegadas y horarios en la columna principal; mapa de
+            ubicación y líneas en la lateral. La rejilla va siempre, aunque no haya líneas:
+            sin ella las filas de llegadas se estirarían hasta los 1280 px del shell */}
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_26rem]">
           <div>
             <CrtmArrivalsBoard stopCode={stop.code} windowMin={windowMin} lineNetworks={boardLineNetworks} loading />
@@ -481,9 +485,26 @@ const transfers = (await transfersPromise) ?? null;
             {transfers && transfers.transfers.count > 0 && <StopTransfers data={transfers} />}
           </div>
 
-          {lineLinks.length > 0 && (
-            <aside class="lg:sticky lg:top-(--mm-sticky-aside)">
-              <section class="mt-8 lg:mt-7" aria-label={tr('stopCrtm.linesAria')}>
+          {/* Lateral pegajosa (patrón /parada): mapa de UBICACIÓN de la parada arriba y caja
+              de líneas debajo. Reutiliza BusMap con el lat/lon que ya trae el search del
+              frontmatter — el SAE del CRTM no publica posición de vehículos, así que es solo
+              el punto de la parada (nadie emite 'arrivals:data' en esta página). El aside va
+              SIEMPRE: el mapa no depende de que se resuelvan los enlaces de línea */}
+          <aside class="lg:sticky lg:top-(--mm-sticky-aside)">
+            <BusMap
+              stopId={stop.code}
+              stopName={stopName}
+              latitude={stop.lat}
+              longitude={stop.lon}
+              heading={isStation ? tr('stopCrtm.mapHeadingStation') : tr('stopCrtm.mapHeading')}
+              aria={tr('stopCrtm.mapAria')}
+              mapAria={tr('stopCrtm.mapSurface')}
+              note={tr('stopCrtm.mapNote')}
+              refLabel={isCercaniasStation ? t(locale, 'stopCrtm.kickerCercanias', { code: stop.code }) : t(locale, 'stopCrtm.kicker', { code: stop.code })}
+            />
+
+            {lineLinks.length > 0 && (
+              <section class="mt-8" aria-label={tr('stopCrtm.linesAria')}>
                 <h2 class="mb-2.5 text-[17px] font-bold tracking-tight">{tr('stopCrtm.linesHeading')}</h2>
                 <div class="flex flex-wrap gap-1.5 rounded-xl border border-line bg-surface p-3 shadow-xs">
                   {lineLinks.map((l) =>
@@ -508,8 +529,8 @@ const transfers = (await transfersPromise) ?? null;
                   )}
                 </div>
               </section>
-            </aside>
-          )}
+            )}
+          </aside>
         </div>
       </>
     )
