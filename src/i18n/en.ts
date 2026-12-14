@@ -195,6 +195,11 @@ const en: Messages = {
   'stopCrtm.municipalityLabel': 'Municipality',
   'stopCrtm.linesAria': 'Lines',
   'stopCrtm.linesHeading': 'Lines',
+  'stopCrtm.mapAria': 'Stop location map',
+  'stopCrtm.mapHeading': 'Stop location',
+  'stopCrtm.mapHeadingStation': 'Station location',
+  'stopCrtm.mapSurface': 'Map showing the stop location',
+  'stopCrtm.mapNote': 'It marks the stop location; it does not show moving vehicles.',
 
   // Transfers (/connections, stop page section)
   'transfers.heading': 'Transfers',

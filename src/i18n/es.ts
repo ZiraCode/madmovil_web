@@ -192,6 +192,11 @@ const es = {
   'stopCrtm.municipalityLabel': 'Municipio',
   'stopCrtm.linesAria': 'Líneas',
   'stopCrtm.linesHeading': 'Líneas',
+  'stopCrtm.mapAria': 'Mapa de la situación de la parada',
+  'stopCrtm.mapHeading': 'Ubicación de la parada',
+  'stopCrtm.mapHeadingStation': 'Ubicación de la estación',
+  'stopCrtm.mapSurface': 'Mapa con la ubicación de la parada',
+  'stopCrtm.mapNote': 'Señala la ubicación de la parada; no muestra los vehículos en movimiento.',
 
   // Transbordos (/connections, sección de la ficha de parada)
   'transfers.heading': 'Transbordos',

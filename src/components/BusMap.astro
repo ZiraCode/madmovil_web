@@ -7,16 +7,27 @@ interface Props {
   stopName: string;
   latitude: number;
   longitude: number;
+  // Copy propio para la ficha CRTM (mapa de ubicación SIN vehículos: el SAE del CRTM no
+  // publica posición de buses). Sin estas props, el copy EMT de siempre (buses en vivo)
+  heading?: string;
+  aria?: string;
+  mapAria?: string;
+  note?: string;
+  // Línea corta del popup ("Parada 62" en EMT). La ficha CRTM pasa su kicker
+  // ("Parada 07301 · CRTM" / "Estación r_18000 · Cercanías Renfe")
+  refLabel?: string;
 }
 
-const { stopId, stopName, latitude, longitude } = Astro.props;
+const { stopId, stopName, latitude, longitude, heading, aria, mapAria, note, refLabel } = Astro.props;
 const tr = translator(Astro.locals.locale ?? 'es');
 ---
 
 {/* En ≥lg vive en la columna lateral: arranca a la altura de las llegadas (mt-7, no mt-8) y
-    crece a lo alto. El hueco de escritorio se lo lleva el mapa, nunca las filas de datos */}
-<section class="mt-8 lg:mt-7" aria-label={tr('busMap.aria')}>
-  <h2 class="mb-2.5 text-[17px] font-bold tracking-tight">{tr('busMap.heading')}</h2>
+    crece a lo alto. El hueco de escritorio se lo lleva el mapa, nunca las filas de datos.
+    En /parada/crtm comparte lateral con la caja de Líneas y nadie emite 'arrivals:data'
+    (ese evento es del ArrivalsBoard EMT): queda en mapa de ubicación sin vehículos */}
+<section class="mt-8 lg:mt-7" aria-label={aria ?? tr('busMap.aria')}>
+  <h2 class="mb-2.5 text-[17px] font-bold tracking-tight">{heading ?? tr('busMap.heading')}</h2>
   <div
     id="bus-map"
     class="h-60 overflow-hidden rounded-xl border border-line bg-surface-2 shadow-xs lg:h-[34rem] xl:h-[36rem]"
@@ -24,10 +35,11 @@ const tr = translator(Astro.locals.locale ?? 'es');
     data-lon={longitude}
     data-stop-name={stopName}
     data-stop-id={stopId}
-    aria-label={tr('busMap.mapAria')}
+    data-stop-ref={refLabel}
+    aria-label={mapAria ?? tr('busMap.mapAria')}
   >
   </div>
-  <p class="mt-2 text-[11.5px] text-ink-3">{tr('busMap.note')}</p>
+  <p class="mt-2 text-[11.5px] text-ink-3">{note ?? tr('busMap.note')}</p>
 </section>
 
 <script>
@@ -44,6 +56,9 @@ const tr = translator(Astro.locals.locale ?? 'es');
     const lon = Number(container.dataset.lon);
     const stopName = container.dataset.stopName ?? '';
     const stopId = container.dataset.stopId ?? '';
+    // La ficha CRTM pasa su kicker ("Parada 07301 · CRTM" / "Estación r_18000 · …"); la
+    // EMT no pasa nada y cae al "Parada 62" de siempre
+    const stopRef = container.dataset.stopRef ?? stopRefLabel(locale, stopId);
 
     const map = L.map(container).setView([lat, lon], 15);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -58,7 +73,7 @@ const tr = translator(Astro.locals.locale ?? 'es');
       fillColor: '#8a4a2b',
       fillOpacity: 1,
     })
-      .bindPopup(`<strong>${escapeHtml(stopName)}</strong><br/><span class="text-xs text-ink-3">${escapeHtml(stopRefLabel(locale, stopId))}</span>`)
+      .bindPopup(`<strong>${escapeHtml(stopName)}</strong><br/><span class="text-xs text-ink-3">${escapeHtml(stopRef)}</span>`)
       .addTo(map)
       .openPopup();
 
