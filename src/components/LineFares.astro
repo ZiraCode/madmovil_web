@@ -1,0 +1,83 @@
+---
+import { farePriceLabel, minFarePriceCents } from '../lib/fares';
+import { href, t, translator } from '../lib/i18n';
+import type { FareProduct } from '../types/fares';
+
+// "Billetes" de la ficha de línea: sencillos y títulos de 10 viajes válidos en la red de
+// ESTA línea (networkFareProducts de lib/fares) — los abonos, el Joven y los turísticos
+// cubren toda la región y viven en /billetes, con el link. details nativo plegado por
+// defecto (el "desde X €" del summary ya responde la pregunta del 90 %), cero JavaScript.
+interface Props {
+  products: FareProduct[];
+}
+
+const { products } = Astro.props;
+const locale = Astro.locals.locale ?? 'es';
+const tr = translator(locale);
+const from = minFarePriceCents(products);
+---
+
+<section class="mt-4 overflow-hidden rounded-lg border border-line bg-surface shadow-xs" aria-label={tr('fares.lineAria')}>
+  <details class="group">
+    <summary
+      class="flex cursor-pointer list-none items-center justify-between gap-x-3 px-4 py-3 transition hover:bg-surface-2 focus-ring [&::-webkit-details-marker]:hidden"
+    >
+      <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          class="size-4 shrink-0 text-ink-3"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
+          />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 5v2" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 11v2" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 17v2" />
+        </svg>
+        <span class="truncate">{tr('fares.lineHeading')}</span>
+      </span>
+      <span class="flex shrink-0 items-center gap-2">
+        <span class="text-xs font-medium tabular-nums text-ink-3">
+          {t(locale, 'fares.fromPrice', { price: farePriceLabel({ priceCents: from, priceMaxCents: null }, locale) })}
+        </span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          class="size-4 shrink-0 text-ink-3 transition group-open:rotate-180"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        </svg>
+      </span>
+    </summary>
+    <div class="divide-y divide-line border-t border-line">
+      {
+        products.map((p) => (
+          <div class="flex items-baseline justify-between gap-3 px-4 py-2.5">
+            <div class="min-w-0">
+              <p class="text-[13.5px] font-semibold text-ink">{p.name}</p>
+              {p.rule && <p class="mt-0.5 max-w-[46ch] text-[12px] leading-snug text-ink-3">{p.rule}</p>}
+              {p.notes && <p class="mt-0.5 max-w-[46ch] text-[12px] leading-snug text-ink-2">{p.notes}</p>}
+            </div>
+            <span class="shrink-0 text-[13.5px] font-semibold tabular-nums text-ink">{farePriceLabel(p, locale)}</span>
+          </div>
+        ))
+      }
+      <div class="px-4 py-2.5 text-[12.5px]">
+        <a href={href('/billetes', locale)} class="font-semibold text-ink underline underline-offset-2 focus-ring">
+          {tr('fares.lineLink')}
+        </a>
+      </div>
+    </div>
+  </details>
+</section>

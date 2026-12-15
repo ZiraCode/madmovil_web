@@ -7,14 +7,17 @@ import ErrorState from '../../../components/ErrorState.astro';
 import FavoriteButton from '../../../components/FavoriteButton.astro';
 import FavoriteCrtmLines from '../../../components/FavoriteCrtmLines.astro';
 import StopAccessibility from '../../../components/StopAccessibility.astro';
+import StopFare from '../../../components/StopFare.astro';
 import StopTransfers from '../../../components/StopTransfers.astro';
-import { getConnections, getCrtmDaySchedule, getCrtmLines, mapApiError, searchCrtmStopById } from '../../../lib/api';
+import { getConnections, getCrtmDaySchedule, getCrtmLines, getFares, mapApiError, searchCrtmStopById } from '../../../lib/api';
 import { readStopAccessibility, type StopAccessibilityData } from '../../../lib/accessibility';
+import { faresFromApi, stopFareProducts } from '../../../lib/fares';
 import { chipFallbackColors, crtmLineItemStyle, displayStopName, isCercaniasStop, networkLabel, trimMunicipality } from '../../../lib/crtm';
 import { href, t, translator } from '../../../lib/i18n';
 import { busStopJsonLd, jsonLdHtml, pageUrl } from '../../../lib/seo';
 import type { CrtmDaySchedule as CrtmDayScheduleData, CrtmLineColors, CrtmNetwork, CrtmStop } from '../../../types/crtm';
 import type { ConnectionsData } from '../../../types/connections';
+import type { FaresData } from '../../../types/fares';
 
 export const prerender = false;
 
@@ -63,6 +66,12 @@ if (!/^[A-Za-z0-9_]+$/.test(code)) {
 // Transbordos (/connections): fail-soft total — 503/429/error solo ocultan la sección
 const transfersPromise: Promise<ConnectionsData | null> = stop ? getConnections('crtm', code).catch(() => null) : Promise.resolve(null);
 
+// Billete sencillo (GET /fares): fail-soft, misma pauta. Corre en paralelo con
+// transbordos/horarios/líneas; el API cachea 1 h y la caché SSR sirve las réplicas
+const faresPromise: Promise<FaresData | null> = getFares()
+  .then(faresFromApi)
+  .catch(() => null);
+
 // Horarios de hoy (paquete C del plan SEO): bloque SSR estático bajo el tablón RT para
 // crawlers y usuarios sin JS. Mismo patrón fail-soft: error → bloque oculto. "Hoy" en
 // hora de Madrid, que es como valida el horizonte el API (el HTML se cachea 300 s en
@@ -72,6 +81,12 @@ const madridToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid'
 const todaySchedulePromise: Promise<CrtmDayScheduleData | null> = stop
   ? getCrtmDaySchedule(code, madridToday).catch(() => null)
   : Promise.resolve(null);
+
+// Billetes: los ids de sencillo válidos en esta parada viajan en el search que ya pedimos
+// (singleFares — uno por tipo de línea que pare; r_* llega [] a propósito porque las zonas
+// de Renfe no son las coronas del CRTM). [] o sin /fares = no se pinta nada
+const fares = await faresPromise;
+const stopFares = stop && fares ? stopFareProducts(stop, fares) : [];
 
 // Líneas de la parada (label → routeId): solo depende de stop, así que se lanza aquí en
 // paralelo en vez de encadenarse tras el tablón — un round-trip menos del TTFB. Su
@@ -396,10 +411,12 @@ const transfers = (await transfersPromise) ?? null;
 
             {/* Fila propia de la rejilla (patrón de los chips): en móvil ocupa todo el ancho de
                 la losa, en escritorio la columna del título. Estación (r_*, 4_*, 10_*) o parada
-                de bus decide el texto de 'none' y la explicación */}
-            {accessibility && (
+                de bus decide el texto de 'none' y la explicación. El billete sencillo cuelga
+                de la misma fila que la accesibilidad */}
+            {(accessibility || stopFares.length > 0) && (
               <div class="col-span-2 lg:col-span-1">
-                <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} station={isStation} />
+                {accessibility && <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} station={isStation} />}
+                {stopFares.length > 0 && <StopFare products={stopFares} />}
               </div>
             )}
 

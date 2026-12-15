@@ -1,0 +1,50 @@
+---
+import { fareAgeLabel, farePriceLabel, fareScopeLabel } from '../lib/fares';
+import { translator } from '../lib/i18n';
+import type { FareProduct } from '../types/fares';
+
+// Tabla de un grupo de títulos (página /billetes y el bloque upcoming): dato tabular de
+// verdad, <table> con scroll horizontal en móvil. HTML puro, sin scripts. La columna de
+// edad solo aparece si algún título del grupo la trae (jóvenes, +65, 7-14, infantil).
+interface Props {
+  products: FareProduct[];
+  /** Fichas (compact): solo la regla de precio; en /billetes van también las notes */
+  compact?: boolean;
+}
+
+const { products, compact = false } = Astro.props;
+const locale = Astro.locals.locale ?? 'es';
+const tr = translator(locale);
+const hasAges = products.some((p) => p.ageMin !== null || p.ageMax !== null);
+---
+
+<div class="overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
+  <table class="w-full min-w-[30rem] border-collapse text-left text-[13.5px]">
+    <thead>
+      <tr class="border-b border-line text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3">
+        <th scope="col" class="px-4 py-2.5 font-bold">{tr('fares.colTitle')}</th>
+        <th scope="col" class="whitespace-nowrap px-3 py-2.5 font-bold">{tr('fares.colZone')}</th>
+        {hasAges && <th scope="col" class="whitespace-nowrap px-3 py-2.5 font-bold">{tr('fares.colAge')}</th>}
+        <th scope="col" class="whitespace-nowrap px-4 py-2.5 text-right font-bold">{tr('fares.colPrice')}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line">
+      {
+        products.map((p) => (
+          <tr>
+            <td class="px-4 py-3 align-baseline">
+              <span class="font-semibold text-ink">{p.name}</span>
+              {p.rule && <p class="mt-0.5 max-w-[44ch] text-[12.5px] leading-snug text-ink-3">{p.rule}</p>}
+              {!compact && p.notes && <p class="mt-0.5 max-w-[44ch] text-[12.5px] leading-snug text-ink-2">{p.notes}</p>}
+            </td>
+            <td class="whitespace-nowrap px-3 py-3 align-baseline text-ink-2">{fareScopeLabel(p, locale)}</td>
+            {hasAges && <td class="whitespace-nowrap px-3 py-3 align-baseline tabular-nums text-ink-2">{fareAgeLabel(p)}</td>}
+            <td class="whitespace-nowrap px-4 py-3 text-right align-baseline font-semibold tabular-nums text-ink">
+              {p.priceCents === 0 ? tr('fares.freePrice') : farePriceLabel(p, locale)}
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
