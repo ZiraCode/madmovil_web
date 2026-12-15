@@ -31,6 +31,7 @@ export default defineConfig({
         `${SITE}/en/mapa/`,
         `${SITE}/en/favoritos/`,
         `${SITE}/en/incidencias/`,
+        `${SITE}/en/billetes/`,
       ],
       filter: (page) =>
         !/(^|\/)(404|offline)\/?$/.test(new URL(page).pathname) &&

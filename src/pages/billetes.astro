@@ -1,0 +1,123 @@
+---
+import Layout from '../layouts/Layout.astro';
+import FareTable from '../components/FareTable.astro';
+import { ApiError, getFares } from '../lib/api';
+import { citedFareSources, fareDateLabel, faresFromApi, groupFaresByKind } from '../lib/fares';
+import { t, translator } from '../lib/i18n';
+import type { FaresData } from '../types/fares';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale ?? 'es';
+const tr = translator(locale);
+
+let data: FaresData | null = null;
+let error: string | null = null;
+
+try {
+  data = faresFromApi(await getFares());
+} catch (e) {
+  error = e instanceof ApiError ? e.message : t(locale, 'common.unexpectedError');
+}
+
+// El server aplica `upcoming` al llegar su fecha (en hora de Madrid): si viaja, es un
+// cambio aprobado y aún no en vigor → banner con la tabla de lo que vendrá
+const upcoming = data?.upcoming ?? null;
+const groups = data ? groupFaresByKind(data.products) : [];
+const sources = data ? citedFareSources(data) : [];
+const checkedAt = data?.freshness.lastCheckedAt
+  ? fareDateLabel(data.freshness.lastCheckedAt.slice(0, 10), locale)
+  : null;
+const unknownResolution = data?.freshness.unknownResolution === true;
+
+// HTML cacheable en edge como el resto de páginas de datos (el API sirve /fares a 3600 en
+// su CDN y la caché SSR del worker web lo revalida igual): la hoja cambia ~1 vez/año. Solo
+// en 200 — el error no se cachea
+if (data) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600');
+}
+---
+
+<Layout title={tr('fares.seoTitle')} description={tr('fares.seoDescription')}>
+  {/* Página de prosa + tablas: mismo capado de lectura que /incidencias, centrado */}
+  <div class="mx-auto w-full max-w-3xl">
+    <section class="mb-6">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">{tr('fares.kicker')}</p>
+      <h1 class="mt-2 text-3xl font-bold leading-[1.1] tracking-tight text-pretty sm:text-4xl">{tr('fares.heading')}</h1>
+      <p class="mt-2.5 max-w-prose text-ink-2 text-pretty">
+        {tr('fares.intro')}
+      </p>
+      {data && (
+        <p class="mt-3 text-[13px] font-medium text-ink-3">
+          {t(locale, 'fares.validity', { from: fareDateLabel(data.validFrom, locale), reviewed: fareDateLabel(data.reviewedAt, locale) })}
+        </p>
+      )}
+    </section>
+
+    {
+      error ? (
+        <section class="mt-6" role="alert">
+          <p class="flex items-start gap-3 rounded-lg border border-danger bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
+            <span
+              class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-danger text-[11px] font-bold text-page"
+              aria-hidden="true"
+            >
+              !
+            </span>
+            <span>
+              {tr('fares.loadError')} {tr('error.tryAgainSoon')}
+            </span>
+          </p>
+        </section>
+      ) : (
+        <>
+          {upcoming && (
+            <section
+              class="mb-6 rounded-xl border border-warn bg-warn-soft px-4 py-3.5 shadow-xs"
+              role="note"
+              aria-label={tr('fares.upcomingTitle')}
+            >
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-page" aria-hidden="true">!</span>
+                <div class="min-w-0 text-sm font-medium text-warn-ink">
+                  <p class="font-semibold">{tr('fares.upcomingTitle')}</p>
+                  <p class="mt-0.5">{t(locale, 'fares.upcomingBody', { date: fareDateLabel(upcoming.validFrom, locale) })}</p>
+                </div>
+              </div>
+              <div class="mt-3">
+                <FareTable products={upcoming.products} compact />
+              </div>
+            </section>
+          )}
+
+          {groups.map((group) => (
+            <section class="mt-8 first:mt-0" aria-label={tr(`fares.kind.${group.kind}` as const)}>
+              <h2 class="mb-2.5 text-[17px] font-bold tracking-tight text-ink">{tr(`fares.kind.${group.kind}` as const)}</h2>
+              <FareTable products={group.products} />
+            </section>
+          ))}
+
+          <section class="mt-10 border-t border-line pt-5" aria-label={tr('fares.sourcesHeading')}>
+            <h2 class="text-[13px] font-bold uppercase tracking-[0.1em] text-ink-3">{tr('fares.sourcesHeading')}</h2>
+            <ul class="mt-2 space-y-1 text-[13px] text-ink-2">
+              {sources.map((source) => (
+                <li>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" class="underline decoration-line underline-offset-2 transition hover:text-ink hover:decoration-ink focus-ring">
+                    {source.name} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {checkedAt && <p class="mt-3 text-[12.5px] text-ink-3">{t(locale, 'fares.checkedAt', { date: checkedAt })}</p>}
+            {unknownResolution && (
+              <p class="mt-3 flex items-start gap-3 rounded-lg border border-warn bg-warn-soft px-4 py-2.5 text-[13px] font-medium text-warn-ink" role="note">
+                <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-page" aria-hidden="true">!</span>
+                <span>{tr('fares.unknownResolution')}</span>
+              </p>
+            )}
+          </section>
+        </>
+      )
+    }
+  </div>
+</Layout>

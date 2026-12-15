@@ -13,6 +13,7 @@ const es = {
   'nav.map': 'Mapa',
   'nav.favorites': 'Favoritos',
   'nav.incidents': 'Incidencias',
+  'nav.fares': 'Tarifas',
   'a11y.mainNav': 'Principal',
   'a11y.legalNav': 'Legal',
   'a11y.skipToContent': 'Saltar al contenido',
@@ -565,6 +566,45 @@ const es = {
   'crtm.noScheduleShort': 'Sin horarios oficiales: el feed del CRTM está caducado',
   'crtm.noScheduleLineNote': 'Las estaciones y el recorrido de la línea sí se muestran.',
   'crtm.noScheduleStopNote': 'No hay salidas programadas disponibles para esta estación.',
+
+  // Billetes y tarifas (GET /fares): página /billetes + líneas de billete en fichas de
+  // parada (StopFare) y de línea (LineFares). Los NOMBRES de títulos llegan del API en
+  // español oficial y no se traducen (dato, no chrome)
+  'fares.seoTitle': 'Billetes y tarifas del transporte público de Madrid',
+  'fares.seoDescription':
+    'Precios del transporte público de Madrid: billete sencillo de EMT, metro, metro ligero, interurbanos y Cercanías, Metrobús, títulos de 10 viajes, abonos de 30 días, Abono Joven y billetes turísticos.',
+  'fares.kicker': 'Precios oficiales · Consorcio de Transportes',
+  'fares.heading': 'Billetes y tarifas',
+  'fares.intro':
+    'Cuánto cuesta viajar en transporte público en la Comunidad de Madrid: billetes sencillos, títulos de 10 viajes, abonos y turísticos, según las resoluciones de tarifas del Consorcio publicadas en el BOCM.',
+  'fares.validity': 'Precios en vigor desde el {from} · revisados el {reviewed}.',
+  'fares.upcomingTitle': 'Cambio aprobado y pendiente de entrar en vigor',
+  'fares.upcomingBody': 'Desde el {date} pasarán a aplicarse estos precios:',
+  'fares.kind.single': 'Billetes sencillos',
+  'fares.kind.tenTrips': 'Títulos de 10 viajes',
+  'fares.kind.pass30': 'Abonos Transportes 30 días',
+  'fares.kind.passYoung': 'Abono Joven',
+  'fares.kind.tourist': 'Billetes turísticos',
+  'fares.kind.supplement': 'Suplementos',
+  'fares.kind.free': 'Títulos gratuitos',
+  'fares.colTitle': 'Título',
+  'fares.colZone': 'Zona',
+  'fares.colAge': 'Edad',
+  'fares.colPrice': 'Precio',
+  'fares.zoneCount': '{n} zonas',
+  'fares.freePrice': 'Gratis',
+  'fares.sourcesHeading': 'Fuentes oficiales',
+  'fares.checkedAt': 'Comprobado contra el BOCM el {date}.',
+  'fares.unknownResolution':
+    'Se ha publicado en el BOCM una resolución de tarifas que aún no está incorporada: los precios mostrados pueden estar desactualizados.',
+  'fares.stopSingle': 'Billete sencillo: {price}',
+  'fares.stopFrom': 'Billete: desde {price}',
+  'fares.stopDetailsLink': 'Ver todos los títulos',
+  'fares.lineAria': 'Billetes de la línea',
+  'fares.lineHeading': 'Billetes',
+  'fares.fromPrice': 'desde {price}',
+  'fares.lineLink': 'Ver todos los títulos y tarifas',
+  'fares.loadError': 'No se pudieron cargar las tarifas.',
 
   // Página /app/turnstile: reto de Turnstile embebido en la WebView de la app Android
   // (ANDROID_PETICIONES.md #2) — cadenas mínimas, la página no lleva layout ni navegación

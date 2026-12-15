@@ -1,14 +1,17 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ErrorState from '../../components/ErrorState.astro';
-import { getLineIncidents, getLineRoute, getLineTimetable, lineColor as lineColorOf, mapApiError, searchLinesByLabel } from '../../lib/api';
+import LineFares from '../../components/LineFares.astro';
+import { getFares, getLineIncidents, getLineRoute, getLineTimetable, lineColor as lineColorOf, mapApiError, searchLinesByLabel } from '../../lib/api';
 import { ETA_ROW, ETA_ROW_GROUP } from '../../lib/cards';
 import { accessibleChipColors } from '../../lib/contrast';
+import { faresFromApi, networkFareProducts } from '../../lib/fares';
 import { incidentStatus } from '../../lib/incidents';
 import { jsonForIsland } from '../../lib/islands';
 import { href, t, tN, translator } from '../../lib/i18n';
 import { busRouteJsonLd, jsonLdHtml, pageUrl } from '../../lib/seo';
 import type { DirectionInfo, GeoJSONFeatureCollection, LineIncidents, LineTimetable } from '../../types/api';
+import type { FaresData } from '../../types/fares';
 import 'leaflet/dist/leaflet.css';
 
 export const prerender = false;
@@ -22,6 +25,13 @@ let route = null;
 let lineInfo = null;
 let lineIncidents: LineIncidents | null = null;
 let timetable: LineTimetable | null = null;
+
+// Billetes (GET /fares): se lanza antes que el resto para correr en paralelo (el API
+// cachea 1 h y la caché SSR del worker web sirve las réplicas). Fail-soft total — sin
+// hoja de precios no va la sección de billetes, la ficha sigue igual
+const faresPromise: Promise<FaresData | null> = getFares()
+  .then(faresFromApi)
+  .catch(() => null);
 
 if (!/^[A-Za-z0-9]+$/.test(label)) {
   notFound = true;
@@ -52,6 +62,16 @@ if (!/^[A-Za-z0-9]+$/.test(label)) {
   lineIncidents = await incidentsPromise;
   if (route) timetable = await getLineTimetable(route.lineId).catch(() => null);
 }
+
+// Sencillos y 10 viajes de la red EMT. El Exprés Aeropuerto (group 410) tiene título
+// propio (5 €) y su billete NO admite el emt-single: su ficha muestra SOLO el suyo; para
+// el resto el airport-express no aplica y no se cuela en el "desde 1,50 €" del summary
+const fares = await faresPromise;
+const emtNetworkFares = fares ? networkFareProducts('emt', fares) : [];
+const lineFares =
+  lineInfo?.group === '410'
+    ? emtNetworkFares.filter((p) => p.id === 'emt-airport-express-single')
+    : emtNetworkFares.filter((p) => p.id !== 'emt-airport-express-single');
 
 // HTML cacheable en edge (la página no tiene estado de usuario server-side); s-maxage 3600
 // (W2, auditoría CPU 2026-11-27): el dato subyacente va a 3600 en el CDN del API; el banner
@@ -262,6 +282,8 @@ const lineJsonLd = seoLine
             {t(locale, 'line.timetableUnavailable')}
           </p>
         )}
+
+        {lineFares.length > 0 && <LineFares products={lineFares} />}
 
         <section class="mt-6" aria-label={t(locale, 'line.routeAria')}>
           <h2 class="text-lg font-bold tracking-tight">{t(locale, 'line.route')}</h2>

@@ -1,0 +1,90 @@
+---
+import { farePriceLabel, minFarePriceCents } from '../lib/fares';
+import { href, t, translator } from '../lib/i18n';
+import type { FareProduct } from '../types/fares';
+
+// Línea de "billete sencillo" en la cabecera de las fichas de parada (EMT y CRTM): mismo
+// patrón que StopAccessibility — details/summary HTML nativo, cero JavaScript (no toca la
+// CSP de hashes). Solo se monta con sencillo resuelto: las paradas r_* viajan singleFares
+// [] a propósito (las zonas de Renfe no son las coronas del CRTM) y sin /fares tampoco se
+// pinta nada — nunca se supone un precio.
+interface Props {
+  /** Sencillos válidos en ESA parada (stopFareProducts/emtStopFareProducts de lib/fares) */
+  products: FareProduct[];
+}
+
+const { products } = Astro.props;
+const locale = Astro.locals.locale ?? 'es';
+const tr = translator(locale);
+// El caller garantiza products.length > 0; con 2+ (postes urbanos E interurbanos) se lee
+// "desde", con uno se pinta su precio entero (con rango si lo trae)
+const single = products[0]!;
+const summaryLabel =
+  products.length === 1
+    ? t(locale, 'fares.stopSingle', { price: farePriceLabel(single, locale) })
+    : t(locale, 'fares.stopFrom', {
+        price: farePriceLabel({ priceCents: minFarePriceCents(products), priceMaxCents: null }, locale),
+      });
+---
+
+<details class="group mt-1.5" data-stop-fare>
+  <summary
+    class="-mx-2 inline-flex min-h-11 max-w-full list-none items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-brand-ink/10 focus-ring group-open:bg-brand-ink/10 [&::-webkit-details-marker]:hidden"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      class="size-[18px] shrink-0"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
+      />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 5v2" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 11v2" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 17v2" />
+    </svg>
+    <span>{summaryLabel}</span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      class="size-4 shrink-0 text-ink-3 transition group-open:rotate-180"
+      aria-hidden="true"
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+    </svg>
+  </summary>
+  <div class="mb-3 mt-1 space-y-2 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-ink-2 shadow-xs">
+    {
+      products.length === 1 ? (
+        <>
+          {single.rule && <p>{single.rule}</p>}
+          {single.notes && <p class="text-ink-3">{single.notes}</p>}
+        </>
+      ) : (
+        <ul class="space-y-1.5" role="list">
+          {products.map((p) => (
+            <li class="flex items-baseline justify-between gap-3">
+              <span class="min-w-0 text-ink">{p.name}</span>
+              <span class="shrink-0 font-semibold tabular-nums text-ink">{farePriceLabel(p, locale)}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <p>
+      <a href={href('/billetes', locale)} class="font-semibold text-ink underline underline-offset-2 focus-ring">
+        {tr('fares.stopDetailsLink')}
+      </a>
+    </p>
+  </div>
+</details>

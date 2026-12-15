@@ -15,6 +15,7 @@ const en: Messages = {
   'nav.map': 'Map',
   'nav.favorites': 'Favourites',
   'nav.incidents': 'Incidents',
+  'nav.fares': 'Fares',
   'a11y.mainNav': 'Main',
   'a11y.legalNav': 'Legal',
   'a11y.skipToContent': 'Skip to content',
@@ -567,6 +568,45 @@ const en: Messages = {
   'crtm.noScheduleShort': 'No official timetables: the CRTM feed has expired',
   'crtm.noScheduleLineNote': 'The stations and route of this line are still shown.',
   'crtm.noScheduleStopNote': 'No scheduled departures are available for this station.',
+
+  // Tickets & fares (GET /fares): /billetes page + ticket lines in stop (StopFare) and
+  // line (LineFares) pages. Ticket NAMES arrive from the API in official Spanish and are
+  // not translated (data, not chrome)
+  'fares.seoTitle': 'Public transport tickets and fares in Madrid',
+  'fares.seoDescription':
+    'Madrid public transport prices: single tickets for EMT buses, metro, light rail, interurban buses and Cercanías, plus Metrobús, 10-trip tickets, 30-day passes, the Youth Pass and tourist tickets.',
+  'fares.kicker': 'Official prices · Regional Transport Consortium',
+  'fares.heading': 'Tickets & fares',
+  'fares.intro':
+    'How much it costs to travel on public transport in the Madrid region: single tickets, 10-trip tickets, passes and tourist tickets, per the fare resolutions of the Transport Consortium published in the BOCM (official gazette).',
+  'fares.validity': 'Prices in force since {from} · last reviewed {reviewed}.',
+  'fares.upcomingTitle': 'Approved change not yet in force',
+  'fares.upcomingBody': 'From {date} these prices will apply:',
+  'fares.kind.single': 'Single tickets',
+  'fares.kind.tenTrips': '10-trip tickets',
+  'fares.kind.pass30': '30-day Transport Passes',
+  'fares.kind.passYoung': 'Youth Pass',
+  'fares.kind.tourist': 'Tourist tickets',
+  'fares.kind.supplement': 'Supplements',
+  'fares.kind.free': 'Free passes',
+  'fares.colTitle': 'Ticket',
+  'fares.colZone': 'Zone',
+  'fares.colAge': 'Age',
+  'fares.colPrice': 'Price',
+  'fares.zoneCount': '{n} zones',
+  'fares.freePrice': 'Free',
+  'fares.sourcesHeading': 'Official sources',
+  'fares.checkedAt': 'Checked against the BOCM on {date}.',
+  'fares.unknownResolution':
+    'A fares resolution has been published in the BOCM that is not incorporated yet: the prices shown may be out of date.',
+  'fares.stopSingle': 'Single ticket: {price}',
+  'fares.stopFrom': 'Ticket: from {price}',
+  'fares.stopDetailsLink': 'See all tickets',
+  'fares.lineAria': 'Line tickets',
+  'fares.lineHeading': 'Tickets',
+  'fares.fromPrice': 'from {price}',
+  'fares.lineLink': 'See all tickets and fares',
+  'fares.loadError': 'Fares could not be loaded.',
 
   // /app/turnstile page: Turnstile challenge embedded in the Android app's WebView
   // (ANDROID_PETICIONES.md #2) — minimal strings, the page has no layout or navigation
