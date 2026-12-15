@@ -6,13 +6,16 @@ import ErrorState from '../../components/ErrorState.astro';
 import FavoriteButton from '../../components/FavoriteButton.astro';
 import FavoriteLines from '../../components/FavoriteLines.astro';
 import StopAccessibility from '../../components/StopAccessibility.astro';
+import StopFare from '../../components/StopFare.astro';
 import StopTransfers from '../../components/StopTransfers.astro';
-import { getConnections, getStopDetail, mapApiError } from '../../lib/api';
+import { getConnections, getFares, getStopDetail, mapApiError } from '../../lib/api';
 import { readStopAccessibility } from '../../lib/accessibility';
+import { emtStopFareProducts, faresFromApi } from '../../lib/fares';
 import { href, t, translator } from '../../lib/i18n';
 import { busStopJsonLd, jsonLdHtml, pageUrl } from '../../lib/seo';
 import type { StopDetail, StopLineInfo } from '../../types/api';
 import type { ConnectionsData } from '../../types/connections';
+import type { FaresData } from '../../types/fares';
 
 export const prerender = false;
 
@@ -23,6 +26,13 @@ const stopId = Astro.params.stopId ?? '';
 let stop: StopDetail | null = null;
 let notFound = false;
 let emtDown = false;
+
+// Billete sencillo (GET /fares): se lanza ANTES del detail para que corran en paralelo.
+// El API cachea 1 h y la caché SSR del worker web sirve las réplicas: ~1 llamada/hora.
+// Fail-soft total — sin hoja de precios no se pinta la línea, la ficha sigue igual
+const faresPromise: Promise<FaresData | null> = getFares()
+  .then(faresFromApi)
+  .catch(() => null);
 
 if (!/^\d+$/.test(stopId)) {
   notFound = true;
@@ -48,6 +58,9 @@ const transfersPromise: Promise<ConnectionsData | null> = stop ? getConnections(
 
 // count 0 (parada de calle aislada) = sección oculta, no error
 const transfers = (await transfersPromise) ?? null;
+
+// Billetes: fail-soft (null en fallo de red o contrato) — sin hoja no se pinta la línea
+const fares = await faresPromise;
 
 // HTML cacheable en edge (favoritos, llegadas y refrescos son client-side desde W3);
 // s-maxage 3600 (W2, auditoría CPU 2026-11-27): el detalle y los transbordos ya viajan a
@@ -87,6 +100,10 @@ const dayTypeToday = uniqueLines[0]?.dayType ?? null;
 // Grado de accesibilidad del Consorcio: viaja en el detail que ya pedimos (sin peticiones
 // extra). Sin dato (null, ausente o desconocido) la cabecera no pinta nada, nunca se supone
 const accessibility = stop ? readStopAccessibility(stop) : null;
+
+// Billete de la parada: la red EMT es plana (el sencillo no depende de la parada), así que
+// el detail no trae singleFares — el emt-single constante de toda la red
+const stopFares = stop && fares ? emtStopFareProducts(fares) : [];
 
 // SEO: parada con id + nombre + "horarios" (queries tipo "parada 62 horarios")
 const stopJsonLd = stop
@@ -190,10 +207,12 @@ const stopJsonLd = stop
             </div>
 
             {/* Fila propia de la rejilla (patrón de los chips): en móvil ocupa todo el ancho de
-                la losa, en escritorio la columna del título. La parada EMT siempre es bus */}
-            {accessibility && (
+                la losa, en escritorio la columna del título. La parada EMT siempre es bus.
+                El billete sencillo cuelga de la misma fila que la accesibilidad */}
+            {(accessibility || stopFares.length > 0) && (
               <div class="col-span-2 lg:col-span-1">
-                <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} />
+                {accessibility && <StopAccessibility grade={accessibility.grade} asOf={accessibility.asOf} />}
+                {stopFares.length > 0 && <StopFare products={stopFares} />}
               </div>
             )}
 

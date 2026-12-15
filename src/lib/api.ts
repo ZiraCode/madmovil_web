@@ -1,6 +1,7 @@
 import type { ApiResponse, CatalogData, Line, LineIncidents, LineRoute, LineTimetable, Stop, StopArrivals, StopDetail } from '../types/api';
 import type { CrtmDaySchedule, CrtmLineDetailDoc, CrtmLineDocsResponse, CrtmLineIncidents, CrtmLineRouteDoc, CrtmLinesResponse, CrtmStopArrivals, CrtmStopSearchResponse, CrtmTimetableDoc } from '../types/crtm';
 import type { ConnectionsData } from '../types/connections';
+import type { FaresData } from '../types/fares';
 import type { SearchResponse } from '../types/search';
 import { API_BASE_URL } from './config';
 import { ssrApiKey } from './ssr-key';
@@ -247,4 +248,11 @@ export function getCrtmLineIncidents(routeId: string): Promise<CrtmLineIncidents
 // de ambas familias): alimenta los sitemaps dinámicos (src/lib/sitemap.ts)
 export function getCatalog(): Promise<CatalogData> {
   return request('/catalog');
+}
+
+// Hoja de precios del BOCM (ANDROID_PETICIONES.md §7): Cache-Control public 3600 en el API,
+// así que la caché SSR de request() la sirve ~1 llamada/hora. La usan /billetes y las
+// fichas de parada/línea (fail-soft: sin ella no se pintan los billetes, nada casca)
+export function getFares(): Promise<FaresData> {
+  return request('/fares');
 }

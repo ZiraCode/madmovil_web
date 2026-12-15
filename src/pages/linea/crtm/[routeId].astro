@@ -1,15 +1,18 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import ErrorState from '../../../components/ErrorState.astro';
+import LineFares from '../../../components/LineFares.astro';
 import NoScheduleNotice from '../../../components/NoScheduleNotice.astro';
-import { getCrtmLineDetail, getCrtmLineIncidents, getCrtmLineRoute, getCrtmLineTimetable, mapApiError } from '../../../lib/api';
+import { getCrtmLineDetail, getCrtmLineIncidents, getCrtmLineRoute, getCrtmLineTimetable, getFares, mapApiError } from '../../../lib/api';
 import { crtmLineItemStyle, daysLabel, displayStopName, networkLabel, trimMunicipality } from '../../../lib/crtm';
 import { gtfsTimeLabel } from '../../../lib/departures';
+import { faresFromApi, networkFareProducts } from '../../../lib/fares';
 import { jsonForIsland } from '../../../lib/islands';
 import { href, t, tN, translator } from '../../../lib/i18n';
 import { busRouteJsonLd, jsonLdHtml, pageUrl } from '../../../lib/seo';
 import { safeExternalUrl } from '../../../lib/url';
 import type { CrtmLineDetailDoc, CrtmLineIncidents, CrtmLineRouteDoc, CrtmTimetableDoc } from '../../../types/crtm';
+import type { FaresData } from '../../../types/fares';
 import 'leaflet/dist/leaflet.css';
 
 export const prerender = false;
@@ -22,6 +25,7 @@ let notFound = false;
 let detail: CrtmLineDetailDoc | null = null;
 let timetable: CrtmTimetableDoc | null = null;
 let routeDoc: CrtmLineRouteDoc | null = null;
+let fares: FaresData | null = null;
 
 if (!/^[\w-]+$/.test(routeId)) {
   notFound = true;
@@ -29,11 +33,16 @@ if (!/^[\w-]+$/.test(routeId)) {
 } else {
   // detail y timetable responden data.lines (array por colisión de redes); con routeId exacto hay 1.
   // route es fail-soft: 404 "sin geometría" u otro error → la página sigue sin sección de mapa
+  // Billetes (GET /fares): misma pauta — en paralelo con detail/timetable/route, fail-soft
+  const faresPromise: Promise<FaresData | null> = getFares()
+    .then(faresFromApi)
+    .catch(() => null);
   const [detailResult, timetableResult, routeResult] = await Promise.allSettled([
     getCrtmLineDetail(routeId),
     getCrtmLineTimetable(routeId),
     getCrtmLineRoute(routeId),
   ]);
+  fares = await faresPromise;
 
   if (detailResult.status === 'fulfilled') {
     detail = detailResult.value.lines[0] ?? null;
@@ -67,6 +76,11 @@ if (detail?.network === 'cercanias') {
     lineIncidents = incidents;
   }
 }
+
+// Billetes de ESTA línea: sencillos y 10 viajes de su red (los abonos y turísticos cubren
+// toda la región: /billetes, link desde la sección). Cercanías solo trae sencillos (por
+// zonas de Renfe) — el "desde" del summary es el de 1-2 zonas
+const lineFares = detail && fares ? networkFareProducts(detail.network, fares) : [];
 
 const municipality = trimMunicipality(detail?.municipality ?? timetable?.municipality ?? '');
 
@@ -435,6 +449,8 @@ const lineJsonLd = detail
             </div>
           </section>
         )}
+
+        {lineFares.length > 0 && <LineFares products={lineFares} />}
 
         {mapDirections.length > 0 && (
           <section class="mt-6" aria-label={tr('line.routeAria')}>

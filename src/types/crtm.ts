@@ -40,6 +40,10 @@ export interface CrtmStop {
   // Grado de accesibilidad del Consorcio por parada (listados search/nearby): la fecha del
   // snapshot viaja UNA vez a nivel de data (accessibilityAsOf de la respuesta)
   accessibility?: StopAccessibility | null;
+  // Ids de billete sencillo válidos en la parada (ANDROID_PETICIONES §7 del server): uno
+  // por cada tipo de línea que pare. [] = sin dato (r_* a propósito: las zonas de Renfe no
+  // son las coronas del CRTM); ausente en artefactos previos al 2026-12-14
+  singleFares?: string[];
 }
 
 export interface CrtmNearbyStop extends CrtmStop {
