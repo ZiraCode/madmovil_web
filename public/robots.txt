@@ -37,6 +37,16 @@ Disallow: /
 User-agent: meta-externalagent
 Disallow: /
 
+# Rastreadores sin retorno para la web (2026-12-29): ExaSearchBot (indice para
+# IAs) era ~83% de las peticiones de www: renderiza cada ficha con todos sus
+# archivos y llamadas al API. SemrushBot (herramienta SEO), ~9% de las paginas
+# servidas. Ambos documentan que respetan este fichero:
+User-agent: ExaSearchBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
 User-agent: *
 Allow: /
 
