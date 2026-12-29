@@ -63,8 +63,9 @@ function applySecurityHeaders(headers: Headers): void {
   if (import.meta.env.PROD) {
     headers.set('Content-Security-Policy', cspDirective());
   }
-  // Workers Cache (wrangler.jsonc cache.enabled) corre DELANTE del worker y decide por
-  // las cabeceras de cada respuesta (RFC 9111). Las páginas caras ya llevan
+  // Workers Cache está DESACTIVADA (wrangler.jsonc, 2026-12-29: facturaba los assets
+  // estáticos). Estas cabeceras siguen mandando en navegadores y cachés intermedias, y si
+  // se reactivara decidiría por ellas (RFC 9111). Las páginas caras ya llevan
   // public,max-age=60,s-maxage=3600 (W2, auditoría CPU 2026-11-27; 300 hasta entonces)
   // (+ no-transform aquí añadido); el resto no tiene
   // frescura explícita y por heurística RFC podría acabar cacheado (un 429, un 404 del

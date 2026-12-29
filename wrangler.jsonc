@@ -10,8 +10,11 @@
 		"directory": "./dist",
 		"binding": "ASSETS"
 	},
+	// Workers Cache DESACTIVADA a propósito (2026-12-29): con ella Cloudflare factura TODAS las
+	// peticiones, también los assets estáticos (gratis sin ella). Medido el 2026-12-28: 583k
+	// facturadas frente a 217k invocaciones reales, y solo ahorraba ~2k renders al día
 	"cache": {
-		"enabled": true
+		"enabled": false
 	},
 	"observability": {
 		"enabled": true
