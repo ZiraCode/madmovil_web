@@ -72,22 +72,6 @@ const faresPromise: Promise<FaresData | null> = getFares()
   .then(faresFromApi)
   .catch(() => null);
 
-// Horarios de hoy (paquete C del plan SEO): bloque SSR estático bajo el tablón RT para
-// crawlers y usuarios sin JS. Mismo patrón fail-soft: error → bloque oculto. "Hoy" en
-// hora de Madrid, que es como valida el horizonte el API (el HTML se cachea 300 s en
-// edge: tras medianoche el día puede quedar pillado unos minutos, aceptable). El
-// endpoint cachea 300/3600 en el CDN, así que el render extra no revienta el rate limit
-const madridToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const todaySchedulePromise: Promise<CrtmDayScheduleData | null> = stop
-  ? getCrtmDaySchedule(code, madridToday).catch(() => null)
-  : Promise.resolve(null);
-
-// Billetes: los ids de sencillo válidos en esta parada viajan en el search que ya pedimos
-// (singleFares — uno por tipo de línea que pare; r_* llega [] a propósito porque las zonas
-// de Renfe no son las coronas del CRTM). [] o sin /fares = no se pinta nada
-const fares = await faresPromise;
-const stopFares = stop && fares ? stopFareProducts(stop, fares) : [];
-
 // Líneas de la parada (label → routeId): solo depende de stop, así que se lanza aquí en
 // paralelo en vez de encadenarse tras el tablón — un round-trip menos del TTFB. Su
 // rechazo se trata donde se consume (mismo try/catch que antes); este catch solo marca
@@ -95,6 +79,12 @@ const stopFares = stop && fares ? stopFareProducts(stop, fares) : [];
 // aviso de unhandled rejection en los logs del Worker)
 const linesPromise = stop ? getCrtmLines() : null;
 linesPromise?.catch(() => {});
+
+// Billetes: los ids de sencillo válidos en esta parada viajan en el search que ya pedimos
+// (singleFares — uno por tipo de línea que pare; r_* llega [] a propósito porque las zonas
+// de Renfe no son las coronas del CRTM). [] o sin /fares = no se pinta nada
+const fares = await faresPromise;
+const stopFares = stop && fares ? stopFareProducts(stop, fares) : [];
 
 // W3 (auditoría CPU 2026-11-24): el tablón RT ya NO se fetchea en SSR — la respuesta es
 // no-store (cero caché: una invocación del server por render y un fetch al SAE del widget
@@ -197,9 +187,17 @@ const dayScheduleLines =
 // SIN network en vivo y con esto el chip sale con su color de línea ya en el SSR
 const boardLineNetworks = Object.fromEntries(resolvedLineLinks.map((l) => [l.label, l.network]));
 
-// Horarios de hoy: oculto si la parada es de red en catálogo (dayScheduleLines null), si
-// el endpoint trae noScheduleData (catálogo en caliente) o si el fetch falló (fail-soft)
-const todaySchedule = dayScheduleLines ? ((await todaySchedulePromise) ?? null) : null;
+// Horarios de hoy (paquete C del plan SEO): bloque SSR estático bajo el tablón RT para
+// crawlers y usuarios sin JS. Oculto si la parada es de red en catálogo (dayScheduleLines
+// null), si el endpoint trae noScheduleData (catálogo en caliente) o si el fetch falló
+// (fail-soft). "Hoy" en hora de Madrid, que es como valida el horizonte el API.
+// Se pide AQUÍ y no en paralelo con el resto a propósito: hasta resolver las líneas no se
+// sabe si el bloque se pinta, y lanzarlo antes dejaba sin await el de las estaciones de
+// metro — el runtime lo cancelaba (499) con el API ya habiendo gastado la CPU y el KV. El
+// round-trip extra es pequeño: las líneas salen casi siempre de la caché SSR de request()
+const madridToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const todaySchedule: CrtmDayScheduleData | null =
+  stop && dayScheduleLines ? await getCrtmDaySchedule(code, madridToday).catch(() => null) : null;
 const todayDepartures = todaySchedule && !todaySchedule.noScheduleData ? todaySchedule.departures : [];
 
 interface TodayDirInfo {
