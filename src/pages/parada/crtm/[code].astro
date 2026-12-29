@@ -12,7 +12,7 @@ import StopTransfers from '../../../components/StopTransfers.astro';
 import { getConnections, getCrtmDaySchedule, getCrtmLines, getFares, mapApiError, searchCrtmStopById } from '../../../lib/api';
 import { readStopAccessibility, type StopAccessibilityData } from '../../../lib/accessibility';
 import { faresFromApi, stopFareProducts } from '../../../lib/fares';
-import { chipFallbackColors, crtmLineItemStyle, displayStopName, isCercaniasStop, networkLabel, trimMunicipality } from '../../../lib/crtm';
+import { chipFallbackColors, crtmLineItemStyle, displayStopName, isCercaniasStop, networkLabel, resolveCrtmStopLine, trimMunicipality } from '../../../lib/crtm';
 import { href, t, translator } from '../../../lib/i18n';
 import { busStopJsonLd, jsonLdHtml, pageUrl } from '../../../lib/seo';
 import type { CrtmDaySchedule as CrtmDayScheduleData, CrtmLineColors, CrtmNetwork, CrtmStop } from '../../../types/crtm';
@@ -99,8 +99,8 @@ if (stop) {
   Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600');
 }
 
-// Decisión 4: label → routeId vía /crtm/lines. Interurbanos únicos por label;
-// urbanos desambiguados por municipio (tras trim). Sin match único → chip plano sin enlace.
+// Decisión 4: label → routeId vía /crtm/lines, dentro de la red de la parada; urbanos
+// desambiguados por municipio (resolveCrtmStopLine). Sin match único → chip plano sin enlace.
 interface LineLink extends CrtmLineColors {
   label: string;
   routeId: string | null;
@@ -111,23 +111,11 @@ interface LineLink extends CrtmLineColors {
 let lineLinks: LineLink[] = [];
 
 if (stop && linesPromise) {
-  const municipality = trimMunicipality(stop.municipality);
-  // Estación de metro (código 4_x): el municipio puede llegar a null y el label ('1', '10'…)
-  // colisiona con urbanos de otros municipios, pero el candidato de red metro es el bueno
-  const stopIsMetro = stop.code.startsWith('4_');
+  const lineStop = stop;
   try {
     const { lines } = await linesPromise;
     lineLinks = stop.lines.map((label) => {
-      const candidates = lines.filter((l) => l.label === label);
-      let chosen = candidates.length === 1 ? candidates[0] : null;
-      if (!chosen) {
-        const byMunicipality = candidates.filter((l) => trimMunicipality(l.municipality) === municipality);
-        if (byMunicipality.length === 1) chosen = byMunicipality[0];
-      }
-      if (!chosen && stopIsMetro) {
-        const metroCandidates = candidates.filter((l) => l.network === 'metro');
-        if (metroCandidates.length === 1) chosen = metroCandidates[0];
-      }
+      const chosen = resolveCrtmStopLine(lineStop, label, lines);
       return chosen
         ? { label, routeId: chosen.routeId, network: chosen.network, color: chosen.color, textColor: chosen.textColor, noSchedule: chosen.noSchedule }
         : { label, routeId: null, network: null };

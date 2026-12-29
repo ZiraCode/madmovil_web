@@ -1,6 +1,6 @@
 import { getCrtmLines } from './api';
 import { accessibleChipColors } from './contrast';
-import { trimMunicipality } from './crtm';
+import { crtmStopNetworks, trimMunicipality } from './crtm';
 import type { CrtmNetwork } from '../types/crtm';
 
 // Color de línea CRTM para contextos que solo tienen el LABEL sin network (chips de
@@ -108,9 +108,9 @@ export function crtmLineColor(label: string): { color: string; textColor: string
 
 /**
  * Color del label en el contexto de una parada CONCRETA: el único si no es ambiguo y,
- * si lo es ('1' = M1 y urbana de otro municipio), la entrada que case con el municipio
- * de la parada o con su tipo de estación (4_ metro, r_ cercanías — los intercambiadores
- * 10_ mezclan redes y solo decide el municipio). Empate real → null (tono de red).
+ * si lo es ('1' = M1 y urbana de otro municipio), la entrada de la red de la parada y,
+ * dentro de ella, la de su municipio. La red va primero: con el municipio por delante, la
+ * L1 en Getafe salía con el color del urbano 1. Empate real → null (tono de red).
  */
 // El municipio de la parada (/crtm/stops/search) y el de la línea (/crtm/lines) salen de
 // pipelines distintos y difieren en acentos/mayúsculas ("Alcalá de Henares" vs "ALCALA…"):
@@ -126,17 +126,16 @@ export function crtmLineColorInStop(
   const unique = crtmLineColor(label);
   if (unique) return unique;
   let pool = entries[label] ?? [];
+  if (context.stopCode) {
+    const networks = crtmStopNetworks(context.stopCode);
+    pool = pool.filter((c) => networks.includes(c.network));
+  }
   if (pool.length === 0) return null;
   const muni = context.municipality ? trimMunicipality(context.municipality) : '';
   if (muni) {
     const key = muniKey(muni);
     const byMuni = pool.filter((c) => muniKey(trimMunicipality(c.municipality)) === key);
     if (byMuni.length > 0) pool = byMuni;
-  }
-  if (pool.length > 1) {
-    const code = context.stopCode ?? '';
-    const net = code.startsWith('4_') ? 'metro' : code.startsWith('r_') ? 'cercanias' : null;
-    if (net) pool = pool.filter((c) => c.network === net);
   }
   const distinct = new Set(pool.map((c) => c.color));
   if (distinct.size !== 1) return null;

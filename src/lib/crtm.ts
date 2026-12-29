@@ -1,7 +1,7 @@
 import { t, type Locale } from './i18n';
 import { accessibleChipColors } from './contrast';
 import { escapeHtml } from './cards';
-import type { CrtmLineColors, CrtmNetwork } from '../types/crtm';
+import type { CrtmLineColors, CrtmLineSummary, CrtmNetwork, CrtmStop } from '../types/crtm';
 
 // Día corto lunes–domingo por locale (labels de daysLabel)
 const DAY_SHORT: Record<Locale, readonly string[]> = {
@@ -214,6 +214,33 @@ export function displayStopName(name: string): string {
 // del server no resuelve el municipio de ~la mitad de las estaciones de metro): siempre ''
 export function trimMunicipality(municipality: string | null | undefined): string {
   return (municipality ?? '').replace(/\s+/g, ' ').trim();
+}
+
+// Redes posibles de una parada CRTM por su código: el prefijo (4_, 10_, r_) fija la red y
+// el código numérico es siempre de bus. Misma regla que crtmStopNetworks del server
+export function crtmStopNetworks(code: string): CrtmNetwork[] {
+  if (code.startsWith('4_')) return ['metro'];
+  if (code.startsWith('10_')) return ['ml'];
+  if (isCercaniasStop(code)) return ['cercanias'];
+  return ['interurban', 'urban'];
+}
+
+// Línea de una parada a partir de su label. Los labels se repiten entre redes ('1' es metro,
+// interurbana y varias urbanas), así que PRIMERO manda la red de la parada y solo después
+// el municipio (urbanos). Sin match único → null (chip plano sin enlace). Un municipio
+// desconocido no casa con nada: "null = null" enlazaba la L1 de Sol a un urbano
+export function resolveCrtmStopLine(
+  stop: Pick<CrtmStop, 'code' | 'municipality'>,
+  label: string,
+  lines: CrtmLineSummary[]
+): CrtmLineSummary | null {
+  const networks = crtmStopNetworks(stop.code);
+  const candidates = lines.filter((l) => l.label === label && networks.includes(l.network));
+  if (candidates.length === 1) return candidates[0];
+  const municipality = trimMunicipality(stop.municipality);
+  if (!municipality) return null;
+  const byMunicipality = candidates.filter((l) => trimMunicipality(l.municipality) === municipality);
+  return byMunicipality.length === 1 ? byMunicipality[0] : null;
 }
 
 export function networkLabel(locale: Locale, network: CrtmNetwork): string {
