@@ -39,7 +39,7 @@ function unavailable(): Response {
 /**
  * Endpoint de sitemap servido desde el catálogo del API (GET /catalog). Si la familia
  * que alimenta el sitemap viene degradada → 503 (nunca un fichero con menos URLs).
- * Cache-Control 1h/24h: el CDN (cache.enabled) absorbe a los crawlers.
+ * Cache-Control 1h/24h para clientes; el /catalog del API sale de la caché SSR de request().
  */
 export async function sitemapEndpoint(
   build: (catalog: CatalogData) => SitemapPage[],
